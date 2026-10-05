@@ -86,3 +86,29 @@ type ProfileData struct {
 	Dynamic *[]DynamicField `json:"dynamic,omitempty"`
 }
 
+type PrimaryProfileData struct {
+	Season *string `json:"season,omitempty"`
+	Rank_Name *string `json:"rank_name,omitempty"`
+	Rank_Image *string `json:"rank_image,omitempty"`
+	Highest_Rank *string `json:"highest_rank,omitempty"`
+	Highest_Rank_Image *string `json:"highest_rank_image,omitempty"`
+	Featured_Played_Character *string `json:"featured_played_character,omitempty"`
+	Featured_Played_Character_Image *string `json:"featured_played_character_image,omitempty"`
+	Playtime_Hours *string `json:"playtime_hours,omitempty"`
+	Total_Wins *int `json:"total_wins,omitempty"`
+	Current_period_wins *int `json:"current_period_wins,omitempty"`
+	Total_games *int `json:"total_games,omitempty"`
+	Current_period_games *int `json:"current_period_games,omitempty"`
+	Total_kills *int `json:"total_kills,omitempty"`
+	Current_period_kills *int `json:"current_period_kills,omitempty"`
+	Total_assists *int `json:"total_assists,omitempty"`
+	Current_period_assists *int `json:"current_period_assists,omitempty"`
+	Total_deaths *int `json:"total_deaths,omitempty"`
+	Current_period_deaths *int `json:"current_period_deaths,omitempty"`
+}
+
+type DynamicField struct {
+	Type string `json:"type"`
+	Name string `json:"name"`
+	Value *any `json:"value,omitempty"`
+}

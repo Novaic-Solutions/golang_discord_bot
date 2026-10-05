@@ -1,0 +1,94 @@
+package data
+
+type Guild struct {
+	Id int64 `json:"id"`
+	Name string `json:"name"`
+	Icon *string `json:"icon,omitempty"`
+	Icon_hash *string `json:"icon_hash,omitempty"`
+	Splash *string `json:"splash,omitempty"`
+	Discovery_splash *string `json:"discovery_splash,omitempty"`
+	Owner *bool `json:"owner,omitempty"`
+	Owner_id int64 `json:"owner_id"`
+	Permissions *string `json:"permissions"`
+	Region *string `json:"region,omitempty"`
+	Afk_channel_id *int64 `json:"afk_channel_id,omitempty"`
+	Afk_timeout int `json:"afk_timeout"`
+	Widget_enabled *bool `json:"widget_enabled"`
+	Widget_channel_id *int64 `json:"widget_channel_id"`
+	Verification_level int `json:"verification_level"`
+	Default_message_notifications int `json:"default_message_notifications"`
+	Explicit_content_filter int `json:"explicit_content_filter"`
+	Roles []Role `json:"roles"`
+	Emojis []Emoji `json:"emojis"`
+	Features []string `json:"features"`
+	Mfa_level int `json:"mfa_level"`
+	Application_id *int64 `json:"application_id,omitempty"`
+	System_channel_id *int64 `json:"system_channel_id,omitempty"`
+	System_channel_flags int `json:"system_channel_flags"`
+	Rules_channel_id *int64 `json:"rules_channel_id,omitempty"`
+	Max_presences *int `json:"max_presences,omitempty"`
+	Max_members *int `json:"max_members"`
+	Vanity_url_code *string `json:"vanity_url_code,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Banner *string `json:"banner,omitempty"`
+	Premium_tier int `json:"premium_tier"`
+	Premium_subscription_count *int `json:"premium_subscription_count"`
+	Preferred_local string `json:"preferred_local"`
+	Public_updates_channel_id *int64 `json:"public_updates_channel_id,omitempty"`
+	Max_video_channel_users *int `json:"max_video_channel_users"`
+	Max_stage_video_channel_users *int `json:"max_stage_video_channel_users"`
+	Approximate_member_count *int `json:"approximate_member_count"`
+	Approximate_presence_count *int `json:"approximate_presence_count"`
+	Welcome_screen *WelcomeScreen `json:"welcome_screen"`
+	Nsfw_level int `json:"nsfw_level"`
+	Stickers []Sticker `json:"stickers"`
+	Premium_progress_bar_enabled bool `json:"premium_progress_bar_enabled"`
+	Safety_alerts_channel_id *int64 `json:"safety_alerts_channel_id,omitempty"`
+	Incidents_data *IncidentsData `json:"incidents_data,omitempty"`
+}
+
+type GuildPreview struct {
+	Id int64 `json:"id"`
+	Name string `json:"name"`
+	Icon *string `json:"icon,omitempty"`
+	Splash *string `json:"splash,omitempty"`
+	Discovery_splash *string `json:"discovery_splash,omitempty"`
+	Emojis []Emoji `json:"emojis"`
+	Features []string `json:"features"`
+	Approximate_member_count *int `json:"approximate_member_count"`
+	Approximate_presence_count *int `json:"approximate_presence_count"`
+	Description *string `json:"description,omitempty"`
+	Stickers []Sticker `json:"stickers"`
+}
+
+type GuildWidgetSettings struct {
+	Enabled bool `json:"enabled"`
+	Channel_id *int64 `json:"channel_id,omitempty"`
+}
+
+type GuildWidget struct {
+	Id int64 `json:"id"`
+	Name string `json:"name"`
+	Instant_invite *string `json:"instant_invite,omitempty"`
+	Channels []Channel `json:"channels"`
+	Members []Member `json:"members"`
+	Presence_count int `json:"presence_count"`
+}
+
+type GuildMember struct {
+	User *User `json:"user,omitempty"`
+	Nick *string `json:"nick,omitempty"`
+	Avatar *string `json:"avatar,omitempty"`
+	Banner *string `json:"banner,omitempty"`
+	Roles []Role `json:"roles"`
+	Joined_at string `json:"joined_at"`
+	Premium_since *string `json:"premium_since,omitempty"`
+	Deaf bool `json:"deaf"`
+	Mute bool `json:"mute"`
+	Flags int `json:"flags"`
+	Pending *bool `json:"pending,omitempty"`
+	Permissions *string `json:"permissions"`
+	Communication_disabled_until *string `json:"communication_disabled_until,omitempty"`
+	Avatar_decoration_data *AvatarDecorationData `json:"avatar_decoration_data,omitempty"`
+	Collectibles *Collectibles `json:"collectibles,omitempty"`
+}
