@@ -92,3 +92,53 @@ type GuildMember struct {
 	Avatar_decoration_data *AvatarDecorationData `json:"avatar_decoration_data,omitempty"`
 	Collectibles *Collectibles `json:"collectibles,omitempty"`
 }
+
+type Integration struct {
+	Id int64 `json:"id"`
+	Name string `json:"name"`
+	Type int `json:"type"`
+	Enabled bool `json:"enabled"`
+	Syncing *bool `json:"syncing,omitempty"`
+	Role_id int64 `json:"role_id,omitempty"`
+	Enable_emoticons *bool `json:"enable_emoticons,omitempty"`
+	Expire_behavior *int `json:"expire_behavior,omitempty"`
+	Expire_grace_period *int `json:"expire_grace_period,omitempty"`
+	User *User `json:"user,omitempty"`
+	Account *IntegrationAccount `json:"account,omitempty"`
+	Synced_at *string `json:"synced_at,omitempty"`
+	Subscriber_count *int `json:"subscriber_count,omitempty"`
+	Revoked *bool `json:"revoked,omitempty"`
+	Application *IntegrationApplication `json:"application,omitempty"`
+	Scopes []string `json:"scopes,omitempty"`
+}
+
+type IntegrationAccount struct {
+	Id string `json:"id"`
+	Name string `json:"name"`
+}
+
+type IntegrationApplication struct {
+	Id int64 `json:"id"`
+	Name string `json:"name"`
+	Icon *string `json:"icon,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Bot *User `json:"bot,omitempty"`
+}
+
+type Ban struct {
+	User *User `json:"user,omitempty"`
+	Reason *string `json:"reason,omitempty"`
+}
+
+type WelcomeScreen struct {
+	Description *string `json:"description,omitempty"`
+	Welcome_channels []WelcomeScreenChannel `json:"welcome_channels,omitempty"`
+}
+
+type WelcomeScreenChannel struct {
+	Channel_id int64 `json:"channel_id"`
+	Description *string `json:"description,omitempty"`
+	Emoji_id *int64 `json:"emoji_id,omitempty"`
+	Emoji_name *string `json:"emoji_name,omitempty"`
+}
+
