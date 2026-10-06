@@ -89,7 +89,7 @@ type GuildMember struct {
 	Pending *bool `json:"pending,omitempty"`
 	Permissions *string `json:"permissions"`
 	Communication_disabled_until *string `json:"communication_disabled_until,omitempty"`
-	Avatar_decoration_data *AvatarDecorationData `json:"avatar_decoration_data,omitempty"`
+	Avatar_decoration_data *AvatarDecoration `json:"avatar_decoration_data,omitempty"`
 	Collectibles *Collectibles `json:"collectibles,omitempty"`
 }
 
