@@ -39,6 +39,11 @@ type Channel struct {
 	Default_forum_layout *int `json:"default_forum_layout,omitempty"`
 }
 
+type PartialChannel struct {
+	Id int64 `json:"id"`
+	Name *string `json:"name,omitempty"`
+}
+
 type FollowedChannel struct {
 	Channel_id int64 `json:"channel_id"`
 	Webhook_id int64 `json:"webhook_id"`

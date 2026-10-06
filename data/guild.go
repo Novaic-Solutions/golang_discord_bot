@@ -47,6 +47,12 @@ type Guild struct {
 	Incidents_data *IncidentsData `json:"incidents_data,omitempty"`
 }
 
+type PartialGuild struct {
+	Id int64 `json:"id"`
+	Name string `json:"name"`
+	Icon *string `json:"icon,omitempty"`
+}
+
 type GuildPreview struct {
 	Id int64 `json:"id"`
 	Name string `json:"name"`

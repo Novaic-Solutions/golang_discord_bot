@@ -112,3 +112,18 @@ type DynamicField struct {
 	Name string `json:"name"`
 	Value *any `json:"value,omitempty"`
 }
+
+type Team struct {
+	Icon *string `json:"icon,omitempty"`
+	Id int64 `json:"id"`
+	Members []TeamMember `json:"members"`
+	Name string `json:"name"`
+	Owner_user_id int64 `json:"owner_user_id"`
+}
+
+type TeamMember struct {
+	Membership_state int `json:"membership_state"`
+	Team_id int64 `json:"team_id"`
+	User *User `json:"user,omitempty"`
+	Role *string `json:"role,omitempty"`
+}
