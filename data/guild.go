@@ -112,6 +112,17 @@ type Integration struct {
 	Scopes []string `json:"scopes,omitempty"`
 }
 
+type PartialServerIntegration struct {
+	Id int64 `json:"id"`
+	Name string `json:"name"`
+	Type int `json:"type"`
+	Enabled bool `json:"enabled"`
+	User *User `json:"user,omitempty"`
+	Account *IntegrationAccount `json:"account,omitempty"`
+	Application *IntegrationApplication `json:"application,omitempty"`
+	Scopes []string `json:"scopes,omitempty"`
+}
+
 type IntegrationAccount struct {
 	Id string `json:"id"`
 	Name string `json:"name"`
