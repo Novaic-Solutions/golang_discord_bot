@@ -38,3 +38,45 @@ type Channel struct {
 	Default_sort_order *int `json:"default_sort_order,omitempty"`
 	Default_forum_layout *int `json:"default_forum_layout,omitempty"`
 }
+
+type FollowedChannel struct {
+	Channel_id int64 `json:"channel_id"`
+	Webhook_id int64 `json:"webhook_id"`
+}
+
+type PermissionOverwrite struct {
+	Id int64 `json:"id"`
+	Type int `json:"type"`
+	Allow string `json:"allow"`
+	Deny string `json:"deny"`
+}
+
+type ThreadMetadata struct {
+	Archived *bool `json:"archived,omitempty"`
+	Auto_archive_duration *int `json:"auto_archive_duration,omitempty"`
+	Archive_timestamp *string `json:"archive_timestamp,omitempty"`
+	Locked *bool `json:"locked,omitempty"`
+	Invitable *bool `json:"invitable,omitempty"`
+	Created_timestamp *string `json:"created_timestamp,omitempty"`
+}
+
+type ThreadMember struct {
+	Id *int64 `json:"id,omitempty"`
+	User_id *int64 `json:"user_id,omitempty"`
+	Join_timestamp *string `json:"join_timestamp,omitempty"`
+	Flags *int `json:"flags,omitempty"`
+	Member *GuildMember `json:"member,omitempty"`
+}
+
+type DefaultReactionEmoji struct {
+	Emoji_id *int64 `json:"emoji_id,omitempty"`
+	Emoji_name *string `json:"emoji_name,omitempty"`
+}
+
+type ForumTag struct {
+	Id int64 `json:"id"`
+	Name string `json:"name"`
+	Moderated *bool `json:"moderated,omitempty"`
+	Emoji_id *int64 `json:"emoji_id,omitempty"`
+	Emoji_name *string `json:"emoji_name,omitempty"`
+}
