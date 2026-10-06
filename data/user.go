@@ -22,6 +22,15 @@ type User struct {
 	Primary_guild *PrimaryGuild `json:"primary_guild,omitempty"`
 }
 
+type PartialUser struct {
+	Id int64 `json:"id"`
+	Username string `json:"username"`
+	Discriminator string `json:"discriminator"`
+	Avatar *string `json:"avatar,omitempty"`
+	Status *string `json:"status,omitempty"`
+	Avatar_url *string `json:"avatar_url,omitempty"`
+}
+
 type PrimaryGuild struct {
 	Identity_guild_id int64 `json:"identity_guild_id"`
 	Identity_enabled bool `json:"identity_enabled"`
@@ -56,4 +65,9 @@ type Connection struct {
 	Show_activity bool `json:"show_activity,omitempty"`
 	Two_way_link bool `json:"two_way_link,omitempty"`
 	Visibility int `json:"visibility,omitempty"`
+}
+
+type ApplicationRoleConnection struct {
+	Platform_name string `json:"platform_name"`
+	Metadata *any `json:"metadata,omitempty"`
 }

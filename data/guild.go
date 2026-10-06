@@ -71,7 +71,7 @@ type GuildWidget struct {
 	Name string `json:"name"`
 	Instant_invite *string `json:"instant_invite,omitempty"`
 	Channels []Channel `json:"channels"`
-	Members []Member `json:"members"`
+	Members []PartialUser `json:"members"`
 	Presence_count int `json:"presence_count"`
 }
 
