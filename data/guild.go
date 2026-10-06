@@ -142,3 +142,39 @@ type WelcomeScreenChannel struct {
 	Emoji_name *string `json:"emoji_name,omitempty"`
 }
 
+type GuildOnboarding struct {
+	Guild_id int64 `json:"guild_id"`
+	Prompts []OnboardingPrompt `json:"prompts"`
+	Default_channel_ids []int64 `json:"default_channel_ids"`
+	Enabled bool `json:"enabled"`
+	Mode int `json:"mode"`
+}
+
+type OnboardingPrompt struct {
+	Id int64 `json:"id"`
+	Type int `json:"type"`
+	Options []OnboardingPromptOption `json:"options,omitempty"`
+	Title string `json:"title"`
+	Single_select bool `json:"single_select"`
+	Required bool `json:"required"`
+	In_onboarding bool `json:"in_onboarding"`
+}
+
+type OnboardingPromptOption struct {
+	Id int64 `json:"id"`
+	Channel_ids []int64 `json:"channel_ids,omitempty"`
+	Role_ids []int64 `json:"role_ids,omitempty"`
+	Emoji *Emoji `json:"emoji,omitempty"`
+	Emoji_id *int64 `json:"emoji_id,omitempty"`
+	Emoji_name *string `json:"emoji_name,omitempty"`
+	Emoji_animated *bool `json:"emoji_animated,omitempty"`
+	Title string `json:"title"`
+	Description *string `json:"description,omitempty"`
+}
+
+type IncidentsData struct {
+	Invites_disabled_until *string `json:"invites_disabled_until,omitempty"`
+	Dms_disabled_until *string `json:"dms_disabled_until,omitempty"`
+	Dm_spam_detected_at *string `json:"dm_spam_detected_at,omitempty"`
+	Raid_detected_at *string `json:"raid_detected_at,omitempty"`
+}
