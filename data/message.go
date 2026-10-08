@@ -29,7 +29,7 @@ type Message struct {
 	Interaction_metadata *MessageInteractionMetadata `json:"interaction_metadata,omitempty"`
 	Interaction *MessageInteraction `json:"interaction,omitempty"`
 	Thread *Channel `json:"thread,omitempty"`
-	Components []MessageComponent `json:"components,omitempty"`
+	Components []any `json:"components,omitempty"`
 	Sticker_items []StickerItem `json:"sticker_items,omitempty"`
 	Stickers []Sticker `json:"stickers,omitempty"`
 	Position *int `json:"position,omitempty"`
@@ -210,4 +210,14 @@ type SharedClientTheme struct {
 	Gradient_angle int `json:"gradient_angle,omitempty"`
 	Base_mix int `json:"base_mix,omitempty"`
 	Base_theme *int `json:"base_theme,omitempty"`
+}
+
+type MessageCall struct {
+	Participants []int64 `json:"participants,omitempty"`
+	Ended_timestamp *string `json:"ended_timestamp,omitempty"`
+}
+
+type ReactionCountDetails struct {
+	Burst *int `json:"burst,omitempty"`
+	Normal *int `json:"normal,omitempty"`
 }

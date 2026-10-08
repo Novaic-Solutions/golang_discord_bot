@@ -61,7 +61,7 @@ type InteractionCallbackData struct {
 	Embeds *[]Embed `json:"embeds,omitempty"`
 	Allowed_mentions *AllowedMentions `json:"allowed_mentions,omitempty"`
 	Flags *int `json:"flags,omitempty"`
-	Components *[]Component `json:"components,omitempty"`
+	Components *[]any `json:"components,omitempty"`
 	Attachments *[]Attachment `json:"attachments,omitempty"`
 	Poll *PollRequest `json:"poll,omitempty"`
 }
