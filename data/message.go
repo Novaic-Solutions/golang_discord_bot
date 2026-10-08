@@ -19,8 +19,8 @@ type Message struct {
 	Pinned *bool `json:"pinned,omitempty"`
 	Webhook_id *int64 `json:"webhook_id,omitempty"`
 	Type *int `json:"type,omitempty"`
-	Activity *MessageActivity `json:"activity,omitempty"`
-	Application *MessageApplication `json:"application,omitempty"`
+	Activity *int `json:"activity,omitempty"`
+	Application *Application `json:"application,omitempty"`
 	Application_id *int64 `json:"application_id,omitempty"`
 	Flags *int `json:"flags,omitempty"`
 	Message_reference *MessageReference `json:"message_reference,omitempty"`
@@ -131,4 +131,83 @@ type EmbedField struct {
 	Name *string `json:"name,omitempty"`
 	Value *string `json:"value,omitempty"`
 	Inline *bool `json:"inline,omitempty"`
+}
+
+type Reaction struct {
+	Count *int `json:"count,omitempty"`
+	Count_details *ReactionCountDetails `json:"count_details,omitempty"`
+	Me *bool `json:"me,omitempty"`
+	Me_burst *bool `json:"me_burst,omitempty"`
+	Emoji *Emoji `json:"emoji,omitempty"`
+	Burst_colors *[]string `json:"burst_colors,omitempty"`
+}
+
+type MessageReference struct {
+	Type *int `json:"type,omitempty"`
+	Message_id *string `json:"message_id,omitempty"`
+	Channel_id *string `json:"channel_id,omitempty"`
+	Guild_id *string `json:"guild_id,omitempty"`
+	Fail_if_not_exists *bool `json:"fail_if_not_exists,omitempty"`
+}
+
+type MessageSnapshot struct {
+	Message *Message `json:"message,omitempty"`
+}
+
+type MessageInteractionMetadata struct {
+	Id *int64 `json:"id,omitempty"`
+	Type int `json:"type,omitempty"`
+	User *User `json:"user,omitempty"`
+	Authorizing_integration_owners any `json:"authorizing_integration_owners,omitempty"`
+	Original_response_message_id *int64 `json:"original_response_message_id,omitempty"`
+	Target_user *User `json:"target_user,omitempty"`
+	Target_message_id *int64 `json:"target_message_id,omitempty"`
+}
+
+type MessageInteraction struct {
+	Id *int64 `json:"id,omitempty"`
+	Type int `json:"type,omitempty"`
+	Name string `json:"name,omitempty"`
+	User *User `json:"user,omitempty"`
+	Member *GuildMember `json:"member,omitempty"`
+}
+
+type PollResults struct {
+	Poll_question_text *string `json:"poll_question_text,omitempty"`
+}
+
+type AttachmentRequest struct {
+	Id *int64 `json:"id,omitempty"`
+	Filename *string `json:"filename,omitempty"`
+	Title *string `json:"title,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Duration_secs float64 `json:"duration_secs,omitempty"`
+	Waveform *string `json:"waveform,omitempty"`
+	Is_spoiler *bool `json:"is_spoiler,omitempty"`
+}
+
+type AllowedMentions struct {
+	Parse *[]string `json:"parse,omitempty"`
+	Users *[]int64 `json:"users,omitempty"`
+	Roles *[]int64 `json:"roles,omitempty"`
+	Replied_user *bool `json:"replied_user,omitempty"`
+}
+
+type RoleSubscriptionData struct {
+	Role_subscription_listing_id *int64 `json:"role_subscription_listing_id,omitempty"`
+	Tier_name *string `json:"tier_name,omitempty"`
+	Total_months_subscribed *int64 `json:"total_months_subscribed,omitempty"`
+	Is_renewal *bool `json:"is_renewal,omitempty"`
+}
+
+type Pin struct {
+	Pinned_at *string `json:"pinned_at,omitempty"`
+	Message *Message `json:"message,omitempty"`
+}
+
+type SharedClientTheme struct {
+	Colors *[]string `json:"colors,omitempty"`
+	Gradient_angle int `json:"gradient_angle,omitempty"`
+	Base_mix int `json:"base_mix,omitempty"`
+	Base_theme *int `json:"base_theme,omitempty"`
 }
