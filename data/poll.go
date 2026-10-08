@@ -29,3 +29,11 @@ type PollAnswerCount struct {
 	Count *int `json:"count,omitempty"`
 	Me_voted *bool `json:"me_voted,omitempty"`
 }
+
+type PollRequest struct {
+	Question PollMedia `json:"question,omitempty"`
+	Answers []PollAnswer `json:"answers,omitempty"`
+	Expiry string `json:"expiry,omitempty"`
+	Allow_multiselect *bool `json:"allow_multiselect,omitempty"`
+	Layout_type *int `json:"layout_type,omitempty"`
+}

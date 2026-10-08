@@ -78,7 +78,7 @@ type AutocompleteChoice struct {
 type Modal struct {
 	Custom_id *string `json:"custom_id,omitempty"`
 	Title *string `json:"title,omitempty"`
-	Components *[]Component `json:"components,omitempty"`
+	Components *[]any `json:"components,omitempty"`
 }
 
 type InteractionCallback struct {
