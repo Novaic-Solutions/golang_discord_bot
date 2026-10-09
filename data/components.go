@@ -76,3 +76,91 @@ type TextInputInteractionResponse struct {
 	Value *string `json:"value,omitempty"`
 }
 
+type UserSelect struct {
+	Type int `json:"type,omitempty"`
+	Id *int `json:"id,omitempty"`
+	Custom_id *string `json:"custom_id,omitempty"`
+	Placeholder *string `json:"placeholder,omitempty"`
+	Default_Values []*DefaultValue `json:"default_values,omitempty"`
+	Min_values *int `json:"min_values,omitempty"`
+	Max_values *int `json:"max_values,omitempty"`
+	Required *bool `json:"required,omitempty"`
+	Disabled *bool `json:"disabled,omitempty"`
+}
+
+type DefaultValue struct {
+	Id *int64 `json:"id,omitempty"`
+	Type *string `json:"type,omitempty"`
+}
+
+type UserSelectInteractionResponse struct {
+	Type int `json:"type,omitempty"`
+	Component_type *int `json:"component_type,omitempty"`
+	Id *int `json:"id,omitempty"`
+	Custom_id *string `json:"custom_id,omitempty"`
+	Resolved *ResolvedData `json:"resolved,omitempty"`
+	Values []int64 `json:"values,omitempty"`
+}
+
+type RoleSelect struct {
+	Type int `json:"type,omitempty"`
+	Id *int `json:"id,omitempty"`
+	Custom_id *string `json:"custom_id,omitempty"`
+	Placeholder *string `json:"placeholder,omitempty"`
+	Default_Values []*DefaultValue `json:"default_values,omitempty"`
+	Min_values *int `json:"min_values,omitempty"`
+	Max_values *int `json:"max_values,omitempty"`
+	Required *bool `json:"required,omitempty"`
+	Disabled *bool `json:"disabled,omitempty"`
+}
+
+type RoleSelectInteractionResponse struct {
+	Type int `json:"type,omitempty"`
+	Component_type *int `json:"component_type,omitempty"`
+	Id *int `json:"id,omitempty"`
+	Custom_id *string `json:"custom_id,omitempty"`
+	Resolved *ResolvedData `json:"resolved,omitempty"`
+	Values []int64 `json:"values,omitempty"`
+}
+
+type MentionableSelect struct {
+	Type int `json:"type,omitempty"`
+	Id *int `json:"id,omitempty"`
+	Custom_id *string `json:"custom_id,omitempty"`
+	Placeholder *string `json:"placeholder,omitempty"`
+	Default_Values []*DefaultValue `json:"default_values,omitempty"`
+	Min_values *int `json:"min_values,omitempty"`
+	Max_values *int `json:"max_values,omitempty"`
+	Required *bool `json:"required,omitempty"`
+	Disabled *bool `json:"disabled,omitempty"`
+}
+
+type MentionableSelectInteractionResponse struct {
+	Type int `json:"type,omitempty"`
+	Component_type *int `json:"component_type,omitempty"`
+	Id *int `json:"id,omitempty"`
+	Custom_id *string `json:"custom_id,omitempty"`
+	Resolved *ResolvedData `json:"resolved,omitempty"`
+	Values []int64 `json:"values,omitempty"`
+}
+
+type ChannelSelect struct {
+	Type int `json:"type,omitempty"`
+	Id *int `json:"id,omitempty"`
+	Custom_id *string `json:"custom_id,omitempty"`
+	Placeholder *string `json:"placeholder,omitempty"`
+	Default_Values []*DefaultValue `json:"default_values,omitempty"`
+	Min_values *int `json:"min_values,omitempty"`
+	Max_values *int `json:"max_values,omitempty"`
+	Required *bool `json:"required,omitempty"`
+	Disabled *bool `json:"disabled,omitempty"`
+}
+
+type ChannelSelectInteractionResponse struct {
+	Type int `json:"type,omitempty"`
+	Component_type *int `json:"component_type,omitempty"`
+	Id *int `json:"id,omitempty"`
+	Custom_id *string `json:"custom_id,omitempty"`
+	Resolved *ResolvedData `json:"resolved,omitempty"`
+	Values []int64 `json:"values,omitempty"`
+}
