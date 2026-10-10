@@ -164,3 +164,5 @@ type ChannelSelectInteractionResponse struct {
 	Resolved *ResolvedData `json:"resolved,omitempty"`
 	Values []int64 `json:"values,omitempty"`
 }
+
+type Section
