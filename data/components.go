@@ -165,4 +165,9 @@ type ChannelSelectInteractionResponse struct {
 	Values []int64 `json:"values,omitempty"`
 }
 
-type Section
+type Section struct {
+	Type int `json:"type,omitempty"`
+	Id *int `json:"id,omitempty"`
+	Components []*ChildComponent `json:"components,omitempty"`
+	Accessory *SectionAccessory `json:"accessory,omitempty"`
+}
