@@ -52,10 +52,10 @@ type ApplicationCommandInteractionOption struct {
 
 type InteractionResponse struct {
 	Type int `json:"type,omitempty"`
-	Data InteractionCallbackData `json:"data,omitempty"`
+	Data any `json:"data,omitempty"`
 }
 
-type InteractionCallbackData struct {
+type MessageCallback struct {
 	Tts *bool `json:"tts,omitempty"`
 	Content *string `json:"content,omitempty"`
 	Embeds *[]Embed `json:"embeds,omitempty"`
@@ -66,7 +66,7 @@ type InteractionCallbackData struct {
 	Poll *PollRequest `json:"poll,omitempty"`
 }
 
-type Autocomplete struct {
+type AutocompleteCallback struct {
 	Choices []AutocompleteChoice `json:"choices,omitempty"`
 }
 
@@ -75,10 +75,16 @@ type AutocompleteChoice struct {
 	Value any `json:"value,omitempty"`
 }
 
-type Modal struct {
+type ModalCallback struct {
 	Custom_id *string `json:"custom_id,omitempty"`
 	Title *string `json:"title,omitempty"`
 	Components *[]any `json:"components,omitempty"`
+}
+
+type ModalSubmit struct {
+	Custom_id *string `json:"custom_id,omitempty"`
+	Components *[]any `json:"components,omitempty"`
+	Resolved *ResolvedData `json:"resolved,omitempty"`
 }
 
 type InteractionCallback struct {
@@ -99,3 +105,19 @@ type InteractionCallbackResource struct {
 type ActivityInstanceResource struct {
 	Id *string `json:"id,omitempty"`
 }
+
+type MessageComponent struct {
+	Custom_id *string `json:"custom_id,omitempty"`
+	Component_type *int `json:"component_type,omitempty"`
+	Values []*string `json:"values,omitempty"`
+	Resolved *ResolvedData `json:"resolved,omitempty"`
+}
+
+type MessageInteraction struct {
+	Id *int64 `json:"id,omitempty"`
+	Type int `json:"type,omitempty"`
+	Name *string `json:"name,omitempty"`
+	User *User `json:"user,omitempty"`
+	Member *GuildMember `json:"member,omitempty"`
+}
+

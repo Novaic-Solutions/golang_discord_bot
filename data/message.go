@@ -164,14 +164,6 @@ type MessageInteractionMetadata struct {
 	Target_message_id *int64 `json:"target_message_id,omitempty"`
 }
 
-type MessageInteraction struct {
-	Id *int64 `json:"id,omitempty"`
-	Type int `json:"type,omitempty"`
-	Name string `json:"name,omitempty"`
-	User *User `json:"user,omitempty"`
-	Member *GuildMember `json:"member,omitempty"`
-}
-
 type PollResults struct {
 	Poll_question_text *string `json:"poll_question_text,omitempty"`
 }
