@@ -113,6 +113,29 @@ type DynamicField struct {
 	Value *any `json:"value,omitempty"`
 }
 
+type DynamicStringField struct {
+	Type int `json:"type"`
+	Name string `json:"name"`
+	Value *string `json:"value,omitempty"`
+}
+
+type DynamicNumberField struct {
+	Type int `json:"type"`
+	Name string `json:"name"`
+	Value *float64 `json:"value,omitempty"`
+}
+
+type DynamicMediaField struct {
+	Type int `json:"type"`
+	Name string `json:"name"`
+	Value *ApplicationMedia `json:"value,omitempty"`
+}
+
+type ApplicationMedia struct {
+	Url *string `json:"url,omitempty"`
+}
+
+
 type Team struct {
 	Icon *string `json:"icon,omitempty"`
 	Id int64 `json:"id"`
