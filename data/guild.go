@@ -47,6 +47,11 @@ type Guild struct {
 	Incidents_data *IncidentsData `json:"incidents_data,omitempty"`
 }
 
+type UnavailableGuild struct {
+	Id int64 `json:"id"`
+	Unavailable bool `json:"unavailable"`
+}
+
 type PartialGuild struct {
 	Id int64 `json:"id"`
 	Name string `json:"name"`
