@@ -39,5 +39,6 @@ type ReadyEvent struct {
 
 type ResumedEvent struct {
 	Shard *[]int `json:"shard,omitempty"`
+	
 }
 
