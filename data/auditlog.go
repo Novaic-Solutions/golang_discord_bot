@@ -6,7 +6,7 @@ type AuditLog struct {
 	Auto_moderation_rules []AutoModerationRule `json:"auto_moderation_rules,omitempty"`
 	Guild_scheduled_events []GuildScheduledEvent `json:"guild_scheduled_events,omitempty"`
 	Integrations []Integration `json:"integrations,omitempty"`
-	Threads []Thread `json:"threads,omitempty"`
+	Threads []Channel `json:"threads,omitempty"`
 	Users []User `json:"users,omitempty"`
 	Webhooks []Webhook `json:"webhooks,omitempty"`
 }
@@ -17,7 +17,7 @@ type AuditLogEntry struct {
 	User_id *string `json:"user_id,omitempty"`
 	Id int64 `json:"id"`
 	Action_type int `json:"action_type"`
-	Options *AuditLogEntryOptions `json:"options,omitempty"`
+	Options *OptionalAuditEntry `json:"options,omitempty"`
 	Reason *string `json:"reason,omitempty"`
 }
 
