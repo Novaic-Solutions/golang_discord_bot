@@ -4,8 +4,13 @@ import (
 	"github.com/Novaic-Solutions/golang_discord_module/data/user"
 	"github.com/Novaic-Solutions/golang_discord_module/data/channel"
 	"github.com/Novaic-Solutions/golang_discord_module/data/guild"
+	"github.com/Novaic-Solutions/golang_discord_module/data/guildscheduledevent"
+	"github.com/Novaic-Solutions/golang_discord_module/data/voice"
+	"github.com/Novaic-Solutions/golang_discord_module/data/stageinstance"
 	"github.com/Novaic-Solutions/golang_discord_module/data/application"
+	"github.com/Novaic-Solutions/golang_discord_module/data/soundboard"
 	"github.com/Novaic-Solutions/golang_discord_module/data/automoderation"
+	"github.com/Novaic-Solutions/golang_discord_module/data/emoji"
 )
 
 
@@ -51,7 +56,15 @@ type ResumedEvent struct {
 type AutoModerationActionExecution struct {
 	Guild_id *int64 `json:"guild_id,omitempty"`
 	Action *automoderation.AutoModerationAction `json:"action,omitempty"`
-
+	Rule_id *automoderation.AutoModerationRule `json:"rule_id,omitempty"`
+	Rule_trigger_type *int `json:"rule_trigger_type,omitempty"`
+	User_id *int64 `json:"user_id,omitempty"`
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Message_id *int64 `json:"message_id,omitempty"`
+	Alert_system_message_id *int64 `json:"alert_system_message_id,omitempty"`
+	Content *string `json:"content,omitempty"`
+	Matched_keyword *string `json:"matched_keyword,omitempty"`
+	Matched_content *string `json:"matched_content,omitempty"`
 }
 
 // CHANNEL 
@@ -117,4 +130,83 @@ type ChannelPinsUpdate struct {
 	Last_pin_timestamp *string `json:"last_pin_timestamp,omitempty"` // unix timestamp
 }
 
-type GuildCreate
+type GuildCreate struct {
+	Joined_at *string `json:"joined_at,omitempty"` // unix timestamp
+	Large *bool `json:"large,omitempty"`
+	Unavailable *bool `json:"unavailable,omitempty"`
+	Member_count *int `json:"member_count,omitempty"`
+	Voice_states *[]voice.VoiceState `json:"voice_states,omitempty"`
+	Members *[]guild.GuildMember `json:"members,omitempty"`
+	Channels *[]channel.Channel `json:"channels,omitempty"`
+	Threads *[]channel.Thread `json:"threads,omitempty"`
+	Presences *[]Presence `json:"presences,omitempty"`
+	Stage_instances *[]stageinstance.StageInstance `json:"stage_instances,omitempty"`
+	Guild_scheduled_events *[]guildscheduledevent.GuildScheduledEvent `json:"guild_scheduled_events,omitempty"`
+	Soundboard_sounds *[]soundboard.SoundboardSound `json:"soundboard_sounds,omitempty"`
+}
+
+type Presence struct {
+	User *User `json:"user,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Status *string `json:"status,omitempty"`
+	Activities *[]Activity `json:"activities,omitempty"`
+	Client_status *ClientStatus `json:"client_status,omitempty"`
+}
+
+type ClientStatus struct {
+	Desktop *string `json:"desktop,omitempty"`
+	Mobile *string `json:"mobile,omitempty"`
+	Web *string `json:"web,omitempty"`
+	Vr *string `json:"vr,omitempty"`
+}
+
+type ActivityTimestamp struct {
+	Start *int64 `json:"start,omitempty"` // unix timestamp
+	End *int64 `json:"end,omitempty"` // unix timestamp
+}
+
+type Activity struct {
+	Name *string `json:"name,omitempty"`
+	Type *int `json:"type,omitempty"`
+	Url *string `json:"url,omitempty"`
+	Created_at *int64 `json:"created_at,omitempty"` // unix timestamp
+	Timestamps *ActivityTimestamp `json:"timestamps,omitempty"`
+	Application_id *int64 `json:"application_id,omitempty"`
+	Status_display_type *int `json:"status_display_type,omitempty"`
+	Details *string `json:"details,omitempty"`
+	Details_url *string `json:"details_url,omitempty"`
+	State *string `json:"state,omitempty"`
+	Emoji *emoji.Emoji `json:"emoji,omitempty"`
+	Party *ActivityParty `json:"party,omitempty"`
+	Assets *ActivityAsset `json:"assets,omitempty"`
+	Secrets *ActivitySecrets `json:"secrets,omitempty"`
+	Instance *bool `json:"instance,omitempty"`
+	Flags *int `json:"flags,omitempty"`
+	Buttons *[]ActivityButton `json:"buttons,omitempty"`
+}
+
+type  ActivityButton struct {
+	Label *string `json:"label,omitempty"`
+	Url *string `json:"url,omitempty"`
+}
+
+type ActivityParty struct {
+	Id *string `json:"id,omitempty"`
+	Size *[]int `json:"size,omitempty"`
+}
+
+type ActivitySecrets struct {
+	Join *string `json:"join,omitempty"`
+	Spectate *string `json:"spectate,omitempty"`
+	Match *string `json:"match,omitempty"`
+}
+
+type ActivityAsset struct {
+	Large_image *string `json:"large_image,omitempty"`
+	Large_text *string `json:"large_text,omitempty"`
+	Large_url *string `json:"large_url,omitempty"`
+	Small_image *string `json:"small_image,omitempty"`
+	Small_text *string `json:"small_text,omitempty"`
+	Small_url *string `json:"small_url,omitempty"`
+	Invite_cover_image *string `json:"invite_cover_image,omitempty"`
+}
