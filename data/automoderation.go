@@ -19,6 +19,15 @@ type TriggerMetadata struct {
 	Regex_patterns *string `json:"regex_patterns,omitempty"`
 	Presets *[ ]string `json:"presets,omitempty"`
 	Allow_list *string `json:"allow_list,omitempty"`
-	Mention_total_limit *int `json:"mention_total_limit,omitempty"`
-	Mention_raid_protection_enabled *bool `json:"mention_raid_protection_enabled,omitempty"`
+}
+
+type AutoModerationAction struct {
+	Type *int `json:"type,omitempty"`
+	Metadata *ActionMetadata `json:"metadata,omitempty"`
+}
+
+type ActionMetadata struct {
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Duration_seconds *int `json:"duration_seconds,omitempty"`
+	Custom_message *string `json:"custom_message,omitempty"`
 }
