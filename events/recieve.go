@@ -11,6 +11,7 @@ import (
 	"github.com/Novaic-Solutions/golang_discord_module/data/soundboard"
 	"github.com/Novaic-Solutions/golang_discord_module/data/automoderation"
 	"github.com/Novaic-Solutions/golang_discord_module/data/emoji"
+	"github.com/Novaic-Solutions/golang_discord_module/data/sticker"
 )
 
 
@@ -130,6 +131,14 @@ type ChannelPinsUpdate struct {
 	Last_pin_timestamp *string `json:"last_pin_timestamp,omitempty"` // unix timestamp
 }
 
+
+// Entitlements
+
+// EntitlementCreate  - inner payload (d) is an Entitlement object
+// EntitlementUpdate  - inner payload (d) is an Entitlement object
+// EntitlementDelete  - inner payload (d) is an Entitlement object
+
+
 type GuildCreate struct {
 	Joined_at *string `json:"joined_at,omitempty"` // unix timestamp
 	Large *bool `json:"large,omitempty"`
@@ -145,8 +154,74 @@ type GuildCreate struct {
 	Soundboard_sounds *[]soundboard.SoundboardSound `json:"soundboard_sounds,omitempty"`
 }
 
+// GuildUpdate  - inner payload (d) is a Guild object
+// GuildDelete  - Sent when a guild becomes or was already unavailable, or when
+//                a user leaves or is removed.
+//                Inner payload (d) is an Unavailable Guild object
+
+type GuildAuditLogEntryCreate struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+}
+
+// GuildBanAdd 
+type GuildBanAdd struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	User *user.User `json:"user,omitempty"`
+}
+
+type GuildBanRemove struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	User *user.User `json:"user,omitempty"`
+}
+
+type GuildEmojisUpdate struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Emojis *[]emoji.Emoji `json:"emojis,omitempty"`
+}
+
+type GuildStickersUpdate struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Stickers *[]sticker.Sticker `json:"stickers,omitempty"`
+}
+
+type GuildIntegrationsUpdate struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+}
+
+// GuildMemberAdd  - inner payload (d) is a GuildMember object plus the guild_id
+type GuildMemberAdd struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+}
+
+// GuildMemberRemove - inner payload (d) is a User object plus the guild_id
+//                     Sent when the user is removed from a guild
+type GuildMemberRemove struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	User *user.User `json:"user,omitempty"`
+}
+
+// GuildMemberUpdate - inner payload (d) is a GuildMember object plus the guild_id
+//                     Sent when a guild member is updated. or the user object of 
+//                     a guild member changes.
+type GuildMemberUpdate struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Roles *[]int64 `json:"roles,omitempty"`
+	User *user.User `json:"user,omitempty"`
+	Nick *string `json:"nick,omitempty"`
+	Avatar *string `json:"avatar,omitempty"`
+	Banner *string `json:"banner,omitempty"`
+	Joined_at *string `json:"joined_at,omitempty"` // unix timestamp
+	Premium_since *string `json:"premium_since,omitempty"` // unix timestamp
+	Deaf *bool `json:"deaf,omitempty"`
+	Mute *bool `json:"mute,omitempty"`
+	Pending *bool `json:"pending,omitempty"`
+	Communication_disabled_until *string `json:"communication_disabled_until,omitempty"` // unix timestamp
+	Avatar_decoration *user.AvatarDecoration `json:"avatar_decoration,omitempty"`
+	Collectibles *[]user.Collectible `json:"collectibles,omitempty"`
+}
+
 type Presence struct {
-	User *User `json:"user,omitempty"`
+	User *user.User `json:"user,omitempty"`
 	Guild_id *int64 `json:"guild_id,omitempty"`
 	Status *string `json:"status,omitempty"`
 	Activities *[]Activity `json:"activities,omitempty"`
@@ -185,7 +260,7 @@ type Activity struct {
 	Buttons *[]ActivityButton `json:"buttons,omitempty"`
 }
 
-type  ActivityButton struct {
+type ActivityButton struct {
 	Label *string `json:"label,omitempty"`
 	Url *string `json:"url,omitempty"`
 }
@@ -210,3 +285,5 @@ type ActivityAsset struct {
 	Small_url *string `json:"small_url,omitempty"`
 	Invite_cover_image *string `json:"invite_cover_image,omitempty"`
 }
+
+
