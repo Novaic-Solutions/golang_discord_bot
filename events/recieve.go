@@ -102,7 +102,7 @@ type ThreadMemberUpdate struct {
 	Member *channel.ThreadMember `json:"member,omitempty"`
 }
 
-type ThreadMemberUpdate struct {
+type ThreadMemberUpdateEvent struct {
 	Id *int64 `json:"id,omitempty"`
 	Guild_id *int64 `json:"guild_id,omitempty"`
 	Member_count *int `json:"member_count,omitempty"`
@@ -111,4 +111,10 @@ type ThreadMemberUpdate struct {
 }
 
 
+type ChannelPinsUpdate struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Last_pin_timestamp *string `json:"last_pin_timestamp,omitempty"` // unix timestamp
+}
 
+type GuildCreate
