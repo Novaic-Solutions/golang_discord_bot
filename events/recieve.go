@@ -399,6 +399,14 @@ type Presence struct {
 	Client_status *ClientStatus `json:"client_status,omitempty"`
 }
 
+type PresenceUpdate struct {
+	User *user.User `json:"user,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Status *string `json:"status,omitempty"`
+	Activities *[]Activity `json:"activities,omitempty"`
+	Client_status *ClientStatus `json:"client_status,omitempty"`
+}
+
 type ClientStatus struct {
 	Desktop *string `json:"desktop,omitempty"`
 	Mobile *string `json:"mobile,omitempty"`
@@ -457,4 +465,112 @@ type ActivityAsset struct {
 	Invite_cover_image *string `json:"invite_cover_image,omitempty"`
 }
 
+type TypingStart struct {
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	User_id *int64 `json:"user_id,omitempty"`
+	Timestamp *int64 `json:"timestamp,omitempty"`
+	Member *guild.Member `json:"member,omitempty"`
+}
 
+//------------------------------------------------------------
+//                      Voice
+//------------------------------------------------------------
+
+type VoiceChannelEffectSend struct {
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	User_id *int64 `json:"user_id,omitempty"`
+	Emoji *emoji.Emoji `json:"emoji,omitempty"`
+	Animation_type *int `json:"animation_type,omitempty"`
+	Animation_id *int `json:"animation_id,omitempty"`
+	Sound_id *int64 `json:"sound_id,omitempty"`
+	Sounds_volume *float64 `json:"sounds_volume,omitempty"`
+}
+
+// VoiceStateUpdate - Inner payload is a voice state object
+
+type VoiceServerUpdate struct {
+	Token *string `json:"token,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Endpoint *string `json:"endpoint,omitempty"`
+}
+
+//------------------------------------------------------------
+//                      Webhooks
+//------------------------------------------------------------
+type WebhookUpdate struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Channel_id *int64 `json:"channel_id,omitempty"`
+}
+
+//------------------------------------------------------------
+//                      Interactions
+//------------------------------------------------------------
+
+// InteractionCreate - Inner payload is an interaction object
+//                     Sent when a user uses an application command 
+//                     or interacts with a message component.
+
+//------------------------------------------------------------
+//                      StageInstances
+//------------------------------------------------------------
+
+// StageInstanceCreate - Inner payload is a stage instance object
+//                     Sent when a stage instance is created.
+
+// StageInstanceUpdate - Inner payload is a stage instance object
+//                     Sent when a stage instance is updated.
+
+// StageInstanceDelete - Inner payload is a stage instance object
+//                     Sent when a stage instance is deleted.
+
+
+//------------------------------------------------------------
+//                      Subscriptions
+//------------------------------------------------------------
+
+// SubscriptionCreate - Inner payload is a subscription object
+//                     Sent when a subscription is created for a premium app
+//                     Best practice is to not grant perks until entitlements are created
+
+// SubscriptionUpdate - Inner payload is a subscription object
+//                     Sent when a subscription is updated.
+
+// SubscriptionDelete - Inner payload is a subscription object
+//                     Sent when a subscription is deleted.
+
+//------------------------------------------------------------
+//                     Polls
+//------------------------------------------------------------
+
+type MessagePollVoteAdd struct {
+	User_id *int64 `json:"user_id,omitempty"`
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Message_id *int64 `json:"message_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Answer_id *int64 `json:"answer_id,omitempty"`
+}
+
+type MessagePollVoteRemove struct {
+	User_id *int64 `json:"user_id,omitempty"`
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Message_id *int64 `json:"message_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Answer_id *int64 `json:"answer_id,omitempty"`
+}
+
+//------------------------------------------------------------
+//                      Rate Limits
+//------------------------------------------------------------
+
+type RateLimited struct {
+	Opcode int `json:"opcode,omitempty"`
+	Retry_after float64 `json:"retry_after,omitempty"`
+	Meta RateLimitMetadata `json:"meta,omitempty"`
+}
+
+type RateLimitMetadata struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Nonce *string `json:"nonce,omitempty"`
+}
