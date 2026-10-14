@@ -12,6 +12,7 @@ import (
 	"github.com/Novaic-Solutions/golang_discord_module/data/automoderation"
 	"github.com/Novaic-Solutions/golang_discord_module/data/emoji"
 	"github.com/Novaic-Solutions/golang_discord_module/data/sticker"
+	"github.com/Novaic-Solutions/golang_discord_module/data/soundboard"
 )
 
 
@@ -219,6 +220,67 @@ type GuildMemberUpdate struct {
 	Avatar_decoration *user.AvatarDecoration `json:"avatar_decoration,omitempty"`
 	Collectibles *[]user.Collectible `json:"collectibles,omitempty"`
 }
+
+type GuildMemberChunk struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Members *[]guild.GuildMember `json:"members,omitempty"`
+	Chunk_index *int `json:"chunk_index,omitempty"`
+	Chunk_count *int `json:"chunk_count,omitempty"`
+	Not_found *[]int64 `json:"not_found,omitempty"`
+	Presences *[]Presence `json:"presences,omitempty"`
+	Nonce *string `json:"nonce,omitempty"`
+}
+
+type GuildRoleCreate struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Role *guild.Role `json:"role,omitempty"`
+}
+
+type GuildRoleUpdate struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Role *guild.Role `json:"role,omitempty"`
+}
+
+type GuildRoleDelete struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Role_id *int64 `json:"role_id,omitempty"`
+}
+
+// GuildScheduledEventCreate - inner payload (d) is a GuildScheduledEvent object
+// GuildScheduledEventUpdate - inner payload (d) is a GuildScheduledEvent object
+// GuildScheduledEventDelete - inner payload (d) is a GuildScheduledEvent object
+
+type GuildScheduledEventUserAdd struct {
+	Guild_scheduled_event_id *int64 `json:"guild_scheduled_event_id,omitempty"`
+	User_id *int64 `json:"user_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+}
+
+type GuildScheduledEventUserRemove struct {
+	Guild_scheduled_event_id *int64 `json:"guild_scheduled_event_id,omitempty"`
+	User_id *int64 `json:"user_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+}
+
+// GuildSoundboardSoundCreate - inner payload (d) is a SoundboardSound object
+// GuildSoundboardSoundUpdate - inner payload (d) is a SoundboardSound object
+
+type GuildSoundboardSoundDelete struct {
+	Sound_id *int64 `json:"sound_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+}
+
+type GuildSoundboardSoundUpdate struct {
+	Soundboard_sounds *soundboard.SoundboardSound `json:"soundboard_sounds,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+}
+
+// SoundboardSounds - Sent in response to a request for the list of soundboard sounds in a guild
+type SoundboardSounds struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Soundboard_sounds *[]soundboard.SoundboardSound `json:"soundboard_sounds,omitempty"`
+}
+
 
 type Presence struct {
 	User *user.User `json:"user,omitempty"`
