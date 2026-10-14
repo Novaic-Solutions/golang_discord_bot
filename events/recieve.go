@@ -282,6 +282,115 @@ type SoundboardSounds struct {
 }
 
 
+// IntegrationCreate - inner payload (d) is an Integration object with user omitted 
+//                     and guild_id added
+// IntegrationUpdate - inner payload (d) is an Integration object with user omitted 
+//                     and guild_id added
+type IntegrationDelete struct {
+	Id *int64 `json:"id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Application_id *int64 `json:"application_id,omitempty"`
+}
+
+
+//-------------------------------------------------------
+//                     Invites
+// Only sent to bot users with the MANAGE_CHANNELS perm
+//-------------------------------------------------------
+
+type InviteCreate struct {
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Code *string `json:"code,omitempty"`
+	Create_at *string `json:"create_at,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Inviter *user.User `json:"inviter,omitempty"`
+	Max_age *int `json:"max_age,omitempty"`
+	Max_uses *int `json:"max_uses,omitempty"`
+	Target_type *int `json:"target_type,omitempty"`
+	Target_user *user.User `json:"target_user,omitempty"`
+	Target_application *application.Application `json:"target_application,omitempty"`
+	Temporary *bool `json:"temporary,omitempty"`
+	Uses *int `json:"uses,omitempty"`
+	Expires_at *string `json:"expires_at,omitempty"`
+	Role_ids *[]int64 `json:"role_ids,omitempty"`
+}
+
+type InviteDelete struct {
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Code *string `json:"code,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+}
+
+//-------------------------------------------------------
+//                     Messages
+//-------------------------------------------------------
+
+// MessageCreate - inner payload (d) is a Message object with these added fields
+type MessageCreate struct {
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Member *guild.PartialMember `json:"member,omitempty"`
+	Mentions *[]user.User `json:"mentions,omitempty"`
+	Channel_type *int `json:"channel_type,omitempty"`
+}
+
+// MessageUpdate - Inner payload is the same as MessageCreate
+
+// MessageDelete - Sent when a message is deleted
+type MessageDelete struct {
+	Id *int64 `json:"id,omitempty"`
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+}
+
+type MessageDeleteBulk struct {
+	Ids *[]int64 `json:"ids,omitempty"`
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+}
+
+// MessageReactionAdd - Sent when a reaction is added to a message
+type MessageReactionAdd struct {
+	User_id *int64 `json:"user_id,omitempty"`
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Message_id *int64 `json:"message_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Member *guild.Member `json:"member,omitempty"`
+	Emoji *emoji.Emoji `json:"emoji,omitempty"`
+	Message_author_id *int64 `json:"message_author_id,omitempty"`
+	Burst *bool `json:"burst,omitempty"`
+	Burst_colors *[]string `json:"burst_colors,omitempty"`
+	Type *int `json:"type,omitempty"`
+}
+
+type MessageReactionRemove struct {
+	User_id *int64 `json:"user_id,omitempty"`
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Message_id *int64 `json:"message_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Emoji *emoji.Emoji `json:"emoji,omitempty"`
+	Burst *bool `json:"burst,omitempty"`
+	Type *int `json:"type,omitempty"`
+}
+
+type MessageReactionRemoveAll struct {
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Message_id *int64 `json:"message_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+}
+
+type MessageReactionRemoveEmoji struct {
+	Channel_id *int64 `json:"channel_id,omitempty"`
+	Message_id *int64 `json:"message_id,omitempty"`
+	Guild_id *int64 `json:"guild_id,omitempty"`
+	Emoji *emoji.Emoji `json:"emoji,omitempty"`
+}
+
+
+//------------------------------------------------------------
+//                          Presence
+// Users presence is their current state on a guild. 
+//------------------------------------------------------------
+
 type Presence struct {
 	User *user.User `json:"user,omitempty"`
 	Guild_id *int64 `json:"guild_id,omitempty"`
