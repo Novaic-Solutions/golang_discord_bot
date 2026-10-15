@@ -26,10 +26,10 @@ import (
 // Heartbeat ACK   -> 11   - Sent by the server to acknowledge a received heartbeat
 
 type RecieveEvent struct {
-	Op *int
-	D any
-	S *int
-	T *string
+	Op *int `json:"op,omitempty"`
+	D *string `json:"d,omitempty"`
+	S *int `json:"s,omitempty"`
+	T *string `json:"t,omitempty"`
 }
 
 type HelloEvent struct {
