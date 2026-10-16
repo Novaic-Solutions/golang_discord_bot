@@ -18,7 +18,7 @@ type User struct {
 	Premium_type int `json:"premium_type,omitempty"`
 	Public_flags int `json:"public_flags,omitempty"`
 	Avatar_decoration *AvatarDecoration `json:"avatar_decoration,omitempty"`
-	Collectibles *Collectibles `json:"collectibles,omitempty"`
+	Collectibles *[]Collectible `json:"collectibles,omitempty"`
 	Primary_guild *PrimaryGuild `json:"primary_guild,omitempty"`
 }
 
@@ -43,7 +43,7 @@ type AvatarDecoration struct {
 	Sku_id int64 `json:"sku_id"`
 }
 
-type Collectibles struct {
+type Collectible struct {
 	Nameplate Nameplate `json:"nameplate"`
 }
 
