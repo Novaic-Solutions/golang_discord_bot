@@ -25,12 +25,6 @@ import (
 // Hello           -> 10   - Sent by the server to the client to initiate the connection and provide the heartbeat interval
 // Heartbeat ACK   -> 11   - Sent by the server to acknowledge a received heartbeat
 
-type RecieveEvent struct {
-	Op *int `json:"op,omitempty"`
-	D *string `json:"d,omitempty"`
-	S *int `json:"s,omitempty"`
-	T *string `json:"t,omitempty"`
-}
 
 type HelloEvent struct {
 	Heartbeat_interval *int `json:"heartbeat_interval,omitempty"`

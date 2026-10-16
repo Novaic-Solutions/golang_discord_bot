@@ -12,11 +12,6 @@ package events
 // Request Channel Info      -> 43   - Sent by the client to request information about a specific channel
 
 
-type SendEvent struct {
-	Op *int
-	D any
-}
-
 type SendIdentify struct {
 	Token *string `json:"token,omitempty"`
 	Properties *IdentifyConnection `json:"properties,omitempty"`
