@@ -3,16 +3,17 @@ package main
 import (
 	// "github.com/Novaic-Solutions/golang_discord_module/data"
 	// "github.com/Novaic-Solutions/golang_discord_module/events"
-	"github.com/gorilla/websocket"
+	"encoding/json"
 	"fmt"
 	"log"
-	"encoding/json"
+	"math/rand/v2"
+	"github.com/gorilla/websocket"
+
 	// "net/url"
 	// "os"
 	// "os/signal"
 	"time"
 )
-
 
 // Minimal structures for Gateway communication
 type GatewayPayload struct {
@@ -22,10 +23,17 @@ type GatewayPayload struct {
 	T  string          `json:"t,omitempty"`
 }
 
+
+//-------------------------------------------------------
+//                      Hello Event
+//-------------------------------------------------------
 type HelloEvent struct {
 	HeartbeatInterval time.Duration `json:"heartbeat_interval"`
 }
 
+//-------------------------------------------------------
+//                      Heartbeat
+//-------------------------------------------------------
 func HeartBeat(interval time.Duration, connection *websocket.Conn, lastSequence *int) {
 	ticker := time.NewTicker(interval * time.Millisecond)
 	for range ticker.C {
@@ -34,10 +42,109 @@ func HeartBeat(interval time.Duration, connection *websocket.Conn, lastSequence 
 	}
 }
 
+//-------------------------------------------------------
+//                      Identify Event
+//-------------------------------------------------------
+func Identify(connection *websocket.Conn) (err error, lastSequence *int) {
+	token := "<YOUR_BOT_TOKEN_HERE>"
+	
+	//--------------------------------
+	// prepare identify payload
+	//--------------------------------
+	identifyJSON := fmt.Sprintf(`{
+		"token": "Bot %s",
+		"properties": { "os": "linux", "browser": "disco", "device": "disco" },
+		"intents": 53608447
+	}`, token)
+	
+	identifyPayload := GatewayPayload{Op: 2, D: json.RawMessage(identifyJSON)}
+	identifyBytes, _ := json.Marshal(identifyPayload)
+
+	//--------------------------------
+	// send identify payload
+	//--------------------------------
+	connection.WriteMessage(websocket.TextMessage, identifyBytes)
+
+	//Grab the next gateway event to check for Hello
+	_, msg, err := connection.ReadMessage()
+	if err != nil {
+		log.Println("Connection dropped:", err)
+		return
+	}
+	//--------------------------------
+	// parse the event
+	//--------------------------------
+	var incomingPayload GatewayPayload
+	json.Unmarshal(msg, &incomingPayload)
+
+	// Check if the event is Hello
+	if incomingPayload.Op == 10 { // Hello event
+		var hello HelloEvent
+		json.Unmarshal(incomingPayload.D, &hello)
+		go HeartBeat(hello.HeartbeatInterval, connection, nil)
+	}
+
+}
+
+//-------------------------------------------------------
+//                      Connect 
+//-------------------------------------------------------
+func ConnectToGateway(gatewayURL string) (*websocket.Conn, error) {
+	connection, _, err := websocket.DefaultDialer.Dial(gatewayURL, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	// Go to identify to authenticate
+	return connection, nil
+}
+
+//-------------------------------------------------------
+//                      Event Handling
+//-------------------------------------------------------
+func HandleEvent(payload GatewayPayload) {
+
+}
+
+//-------------------------------------------------------
+//                      Receiving Events
+//-------------------------------------------------------
+func ReceiveEvents(connection *websocket.Conn, lastSequence **int) {
+	//--------------------------------
+	// 6. Main Event Loop
+	//--------------------------------
+	for {
+		_, msg, err := connection.ReadMessage()
+		if err != nil {
+			log.Println("Connection dropped:", err)
+			break
+		}
+		
+		var p GatewayPayload
+		json.Unmarshal(msg, &p)
+		if p.S != nil {
+			lastSequence = p.S
+		}
+
+		if p.Op == 0 { // Dispatch event (e.g. READY, MESSAGE_CREATE)
+			fmt.Printf("Event Received: %s\n", p.T)
+		}
+	}
+}
+
+
 func main() {
 	// 1. Typically you'd fetch this from https://discord.com
 	gatewayURL := "wss://gateway.discord.gg/?v=10&encoding=json" 
-	token := ""
+	
+
+	// connect
+	// get hello event from gateway with heartbeat interval
+	// start heartbeat
+	//    heart beat should listen for heartbeat acks (opcode 11), if ack isnt received within the interval, reconnect
+	//    then the connection should be re-established and the process repeated
+	//
+	//    if another opcode 1 is received, respond with a heartbeat immediately
 
 	//--------------------------------
 	// 2. Dial the gateway
@@ -76,38 +183,8 @@ func main() {
 			
 		}(hello.HeartbeatInterval)
 
-		//--------------------------------
-		// 5. Send Identify Packet
-		//--------------------------------
-		identifyJSON := fmt.Sprintf(`{
-			"token": "Bot %s",
-			"properties": { "os": "linux", "browser": "go", "device": "go" },
-			"intents": 8
-		}`, token) // 513 = Guilds + Guild Messages
 		
-		identifyPayload := GatewayPayload{Op: 2, D: json.RawMessage(identifyJSON)}
-		identifyBytes, _ := json.Marshal(identifyPayload)
-		connection.WriteMessage(websocket.TextMessage, identifyBytes)
 	}
 
-	//--------------------------------
-	// 6. Main Event Loop
-	//--------------------------------
-	for {
-		_, msg, err := connection.ReadMessage()
-		if err != nil {
-			log.Println("Connection dropped:", err)
-			break
-		}
-		
-		var p GatewayPayload
-		json.Unmarshal(msg, &p)
-		if p.S != nil {
-			lastSequence = p.S
-		}
-
-		if p.Op == 0 { // Dispatch event (e.g. READY, MESSAGE_CREATE)
-			fmt.Printf("Event Received: %s\n", p.T)
-		}
-	}
+	
 }
