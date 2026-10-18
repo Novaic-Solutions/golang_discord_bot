@@ -1,84 +1,113 @@
 package main
 
 import (
-	"github.com/Novaic-Solutions/golang_discord_module/data"
-	"github.com/Novaic-Solutions/golang_discord_module/events"
+	// "github.com/Novaic-Solutions/golang_discord_module/data"
+	// "github.com/Novaic-Solutions/golang_discord_module/events"
 	"github.com/gorilla/websocket"
 	"fmt"
-	"flag"
 	"log"
-	"net/url"
-	"os"
-	"os/signal"
+	"encoding/json"
+	// "net/url"
+	// "os"
+	// "os/signal"
 	"time"
 )
 
 
-var addr = flag.String("addr", "localhost:8080", "http service address")
+// Minimal structures for Gateway communication
+type GatewayPayload struct {
+	Op int             `json:"op"`
+	D  json.RawMessage `json:"d"`
+	S  *int            `json:"s,omitempty"`
+	T  string          `json:"t,omitempty"`
+}
+
+type HelloEvent struct {
+	HeartbeatInterval time.Duration `json:"heartbeat_interval"`
+}
+
+func HeartBeat(interval time.Duration, connection *websocket.Conn, lastSequence *int) {
+	ticker := time.NewTicker(interval * time.Millisecond)
+	for range ticker.C {
+		heartbeat, _ := json.Marshal(GatewayPayload{Op: 1, D: json.RawMessage(fmt.Sprintf("%v", lastSequence))})
+		connection.WriteMessage(websocket.TextMessage, heartbeat)
+	}
+}
 
 func main() {
-	url := "wss://gateway.discord.gg/?v=6&encoding=json"
-	interrupt := make(chan os.Signal, 1)
-	signal.Notify(interrupt, os.Interrupt)
-	
+	// 1. Typically you'd fetch this from https://discord.com
+	gatewayURL := "wss://gateway.discord.gg/?v=10&encoding=json" 
+	token := ""
 
-// 	flag.Parse()
-// 	log.SetFlags(0)
+	//--------------------------------
+	// 2. Dial the gateway
+	// Creates the websocket connection
+	//--------------------------------
+	connection, _, err := websocket.DefaultDialer.Dial(gatewayURL, nil)
+	if err != nil {
+		log.Fatal("Dial error:", err)
+	}
+	defer connection.Close()
 
-// 	interrupt := make(chan os.Signal, 1)
-// 	signal.Notify(interrupt, os.Interrupt)
+	var lastSequence *int
 
-// 	u := url.URL{Scheme: "ws", Host: *addr, Path: "/echo"}
-// 	log.Printf("connecting to %s", u.String())
+	//--------------------------------
+	// 3. Read Hello Packet
+	//--------------------------------
+	// Read the initial Hello packet from the gateway
+	//--------------------------------
+	_, message, err := connection.ReadMessage()
+	if err != nil {
+		log.Fatal("Read error:", err)
+	}
 
-// 	c, _, err := websocket.DefaultDialer.Dial(u.String(), nil)
-// 	if err != nil {
-// 		log.Fatal("dial:", err)
-// 	}
-// 	defer c.Close()
+	var payload GatewayPayload
+	json.Unmarshal(message, &payload)
 
-// 	done := make(chan struct{})
+	if payload.Op == 10 { // Hello Opcode
+		var hello HelloEvent
+		json.Unmarshal(payload.D, &hello)
 
-// 	go func() {
-// 		defer close(done)
-// 		for {
-// 			_, message, err := c.ReadMessage()
-// 			if err != nil {
-// 				log.Println("read:", err)
-// 				return
-// 			}
-// 			log.Printf("recv: %s", message)
-// 		}
-// 	}()
+		//--------------------------------
+		// 4. Start Heartbeat routine
+		//--------------------------------
+		go func(interval time.Duration) {
+			
+			
+		}(hello.HeartbeatInterval)
 
-// 	ticker := time.NewTicker(time.Second)
-// 	defer ticker.Stop()
+		//--------------------------------
+		// 5. Send Identify Packet
+		//--------------------------------
+		identifyJSON := fmt.Sprintf(`{
+			"token": "Bot %s",
+			"properties": { "os": "linux", "browser": "go", "device": "go" },
+			"intents": 8
+		}`, token) // 513 = Guilds + Guild Messages
+		
+		identifyPayload := GatewayPayload{Op: 2, D: json.RawMessage(identifyJSON)}
+		identifyBytes, _ := json.Marshal(identifyPayload)
+		connection.WriteMessage(websocket.TextMessage, identifyBytes)
+	}
 
-// 	for {
-// 		select {
-// 		case <-done:
-// 			return
-// 		case t := <-ticker.C:
-// 			err := c.WriteMessage(websocket.TextMessage, []byte(t.String()))
-// 			if err != nil {
-// 				log.Println("write:", err)
-// 				return
-// 			}
-// 		case <-interrupt:
-// 			log.Println("interrupt")
+	//--------------------------------
+	// 6. Main Event Loop
+	//--------------------------------
+	for {
+		_, msg, err := connection.ReadMessage()
+		if err != nil {
+			log.Println("Connection dropped:", err)
+			break
+		}
+		
+		var p GatewayPayload
+		json.Unmarshal(msg, &p)
+		if p.S != nil {
+			lastSequence = p.S
+		}
 
-// 			// Cleanly close the connection by sending a close message and then
-// 			// waiting (with timeout) for the server to close the connection.
-// 			err := c.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""))
-// 			if err != nil {
-// 				log.Println("write close:", err)
-// 				return
-// 			}
-// 			select {
-// 			case <-done:
-// 			case <-time.After(time.Second):
-// 			}
-// 			return
-// 		}
-// 	}
+		if p.Op == 0 { // Dispatch event (e.g. READY, MESSAGE_CREATE)
+			fmt.Printf("Event Received: %s\n", p.T)
+		}
+	}
 }
