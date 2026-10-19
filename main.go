@@ -57,6 +57,7 @@ func CreateConnection(gatewayURL string, heartbeatInterval *int) (*websocket.Con
 		log.Println("Connection dropped:", err)
 		return nil, err
 	}
+
 	// Parse the incoming message into a GatewayPayload structure
 	var incomingPayload GatewayPayload
 	json.Unmarshal(msg, &incomingPayload)
@@ -165,6 +166,11 @@ func ReceiveEvents(connection *websocket.Conn, lastSequence *int) {
 
 
 func main() {
+
+	// For receiving heartbeat(opcode 1), heartbeatack(opcode 11)
+	heartbeatChannel := make(chan HeartbeatEvent)
+	dispatchChannel := make(chan GatewayPayload)
+
 	heartbeatACK := new(bool)
 	authenticated := new(bool)
 	lastSequence := new(int)
