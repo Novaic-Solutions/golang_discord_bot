@@ -32,6 +32,40 @@ type HelloEvent struct {
 }
 
 //-------------------------------------------------------
+//                      Create Connection
+//-------------------------------------------------------
+func CreateConnection(gatewayURL string, heartbeatInterval *int) (*websocket.Conn, error) {
+	// Create a WebSocket connection to the gateway URL
+	connection, _, err := websocket.DefaultDialer.Dial(gatewayURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	
+	// Wait for the initial Hello event from the gateway to get the heartbeat interval
+	_, msg, err := connection.ReadMessage()
+	if err != nil {
+		log.Println("Connection dropped:", err)
+		return nil, err
+	}
+	// Parse the incoming message into a GatewayPayload structure
+	var incomingPayload GatewayPayload
+	json.Unmarshal(msg, &incomingPayload)
+	
+	// Check if the incoming payload is a Hello event
+	if incomingPayload.Op != 10 { // Hello event
+		fmt.Println("Error: Hello Event not received")
+		return nil, fmt.Errorf("Hello Event not received")
+	}
+	// Parse the Hello event to get the heartbeat interval
+	var hello HelloEvent
+	json.Unmarshal(incomingPayload.D, &hello)
+	*heartbeatInterval = int(hello.HeartbeatInterval)
+	
+	return connection, nil
+}
+
+
+//-------------------------------------------------------
 //                      Heartbeat
 //-------------------------------------------------------
 func HeartBeat(interval time.Duration, connection *websocket.Conn, lastSequence *int) {
@@ -85,20 +119,6 @@ func Identify(connection *websocket.Conn) (err error, lastSequence *int) {
 	}
 
 }
-
-//-------------------------------------------------------
-//                      Connect 
-//-------------------------------------------------------
-func ConnectToGateway(gatewayURL string) (*websocket.Conn, error) {
-	connection, _, err := websocket.DefaultDialer.Dial(gatewayURL, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	// Go to identify to authenticate
-	return connection, nil
-}
-
 //-------------------------------------------------------
 //                      Event Handling
 //-------------------------------------------------------
@@ -134,7 +154,7 @@ func ReceiveEvents(connection *websocket.Conn, lastSequence **int) {
 
 
 func main() {
-	// 1. Typically you'd fetch this from https://discord.com
+	var heartbeatInterval = make(int)
 	gatewayURL := "wss://gateway.discord.gg/?v=10&encoding=json" 
 	
 
