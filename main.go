@@ -20,7 +20,7 @@ type GatewayPayload struct {
 	Op int             `json:"op"`
 	D  json.RawMessage `json:"d"`
 	S  *int            `json:"s,omitempty"`
-	T  string          `json:"t,omitempty"`
+	T  *string          `json:"t,omitempty"`
 }
 
 
@@ -28,8 +28,18 @@ type GatewayPayload struct {
 //                      Hello Event
 //-------------------------------------------------------
 type HelloEvent struct {
-	HeartbeatInterval time.Duration `json:"heartbeat_interval"`
+	HeartbeatInterval int `json:"heartbeat_interval"`
 }
+
+//-------------------------------------------------------
+//                      Heartbeat Event
+//-------------------------------------------------------
+type HeartbeatEvent struct {
+	Op int `json:"op"`
+	S  *int `json:"s"`
+}
+
+//-------------------------------------------------------
 
 //-------------------------------------------------------
 //                      Create Connection
@@ -56,10 +66,11 @@ func CreateConnection(gatewayURL string, heartbeatInterval *int) (*websocket.Con
 		fmt.Println("Error: Hello Event not received")
 		return nil, fmt.Errorf("Hello Event not received")
 	}
+
 	// Parse the Hello event to get the heartbeat interval
 	var hello HelloEvent
 	json.Unmarshal(incomingPayload.D, &hello)
-	*heartbeatInterval = int(hello.HeartbeatInterval)
+	*heartbeatInterval = hello.HeartbeatInterval
 	
 	return connection, nil
 }
@@ -68,11 +79,18 @@ func CreateConnection(gatewayURL string, heartbeatInterval *int) (*websocket.Con
 //-------------------------------------------------------
 //                      Heartbeat
 //-------------------------------------------------------
-func HeartBeat(interval time.Duration, connection *websocket.Conn, lastSequence *int) {
-	ticker := time.NewTicker(interval * time.Millisecond)
+func HeartBeat(interval *int, connection *websocket.Conn, lastSequence *int, heartbeatACK *bool) {
+	ticker := time.NewTicker(time.Duration(*interval) * time.Millisecond)
+
 	for range ticker.C {
-		heartbeat, _ := json.Marshal(GatewayPayload{Op: 1, D: json.RawMessage(fmt.Sprintf("%v", lastSequence))})
-		connection.WriteMessage(websocket.TextMessage, heartbeat)
+		if *heartbeatACK == false {
+			log.Println("Heartbeat ACK not received, connection might be stale")
+			// Optionally, you could close the connection or attempt a reconnect here
+			return
+		}
+		*heartbeatACK = false
+		beat := HeartbeatEvent{Op: 1, S: lastSequence}
+		connection.WriteJSON(beat)
 	}
 }
 
@@ -119,44 +137,56 @@ func Identify(connection *websocket.Conn) (err error, lastSequence *int) {
 	}
 
 }
+
 //-------------------------------------------------------
 //                      Event Handling
 //-------------------------------------------------------
 func HandleEvent(payload GatewayPayload) {
-
+	fmt.Println("Event Received:", payload.T)
 }
 
 //-------------------------------------------------------
 //                      Receiving Events
 //-------------------------------------------------------
-func ReceiveEvents(connection *websocket.Conn, lastSequence **int) {
-	//--------------------------------
-	// 6. Main Event Loop
-	//--------------------------------
+func ReceiveEvents(connection *websocket.Conn, lastSequence *int) {
 	for {
-		_, msg, err := connection.ReadMessage()
+		var p GatewayPayload
+		err := connection.ReadJSON(&p)
 		if err != nil {
-			log.Println("Connection dropped:", err)
+			log.Println("Error reading JSON:", err)
 			break
 		}
-		
-		var p GatewayPayload
-		json.Unmarshal(msg, &p)
-		if p.S != nil {
-			lastSequence = p.S
-		}
 
-		if p.Op == 0 { // Dispatch event (e.g. READY, MESSAGE_CREATE)
-			fmt.Printf("Event Received: %s\n", p.T)
-		}
+		*lastSequence = *p.S
+
+		HandleEvent(p)
 	}
 }
 
 
 func main() {
-	var heartbeatInterval = make(int)
+	heartbeatACK := new(bool)
+	authenticated := new(bool)
+	lastSequence := new(int)
+	heartbeatInterval := new(int)
+	*heartbeatInterval = 0
 	gatewayURL := "wss://gateway.discord.gg/?v=10&encoding=json" 
 	
+	var websocketConnection *websocket.Conn
+	websocketConnection, err := CreateConnection(gatewayURL, heartbeatInterval)
+	if err != nil || *heartbeatInterval == 0 {
+		log.Fatal("Connection error:", err)
+	}
+
+	go ReceiveEvents(websocketConnection, lastSequence)
+	
+	go HeartBeat(heartbeatInterval, websocketConnection, lastSequence, heartbeatACK)
+
+
+	//  Each of the go routines will need to have channels between them
+	//  for listening for reconnects, or ready events, etc, rather than 
+	//  relying on shared pointers.
+
 
 	// connect
 	// 
@@ -183,41 +213,6 @@ func main() {
 	// 2. Dial the gateway
 	// Creates the websocket connection
 	//--------------------------------
-	connection, _, err := websocket.DefaultDialer.Dial(gatewayURL, nil)
-	if err != nil {
-		log.Fatal("Dial error:", err)
-	}
-	defer connection.Close()
-
-	var lastSequence *int
-
-	//--------------------------------
-	// 3. Read Hello Packet
-	//--------------------------------
-	// Read the initial Hello packet from the gateway
-	//--------------------------------
-	_, message, err := connection.ReadMessage()
-	if err != nil {
-		log.Fatal("Read error:", err)
-	}
-
-	var payload GatewayPayload
-	json.Unmarshal(message, &payload)
-
-	if payload.Op == 10 { // Hello Opcode
-		var hello HelloEvent
-		json.Unmarshal(payload.D, &hello)
-
-		//--------------------------------
-		// 4. Start Heartbeat routine
-		//--------------------------------
-		go func(interval time.Duration) {
-			
-			
-		}(hello.HeartbeatInterval)
-
-		
-	}
 
 	
 }
