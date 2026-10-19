@@ -139,12 +139,25 @@ func main() {
 	
 
 	// connect
+	// 
 	// get hello event from gateway with heartbeat interval
+	//
 	// start heartbeat
 	//    heart beat should listen for heartbeat acks (opcode 11), if ack isnt received within the interval, reconnect
 	//    then the connection should be re-established and the process repeated
 	//
 	//    if another opcode 1 is received, respond with a heartbeat immediately
+	//
+	// send Identify payload to authenticate with the gateway
+	//
+	// receive Ready event (opcode 1) which indicates successful handshake (and auth)
+	// the Ready event also contains resume_gateway_url which can be used to resume the session if disconnected
+	// and should be kept track of.
+	// 
+	// Start event loop to handle incoming events from the gateway.
+	//
+	// If the connection is dropped, use the resume_gateway_url to attempt to resume the session instead of starting a new one
+	// or check op codes to determine if a re-identify is needed.
 
 	//--------------------------------
 	// 2. Dial the gateway
