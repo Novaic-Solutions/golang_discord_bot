@@ -23,6 +23,7 @@ type GatewayPayload struct {
 	T  *string          `json:"t,omitempty"`
 }
 
+type 
 
 //-------------------------------------------------------
 //                      Hello Event
@@ -76,7 +77,6 @@ func CreateConnection(gatewayURL string, heartbeatInterval *int) (*websocket.Con
 	return connection, nil
 }
 
-
 //-------------------------------------------------------
 //                      Heartbeat
 //-------------------------------------------------------
@@ -89,6 +89,7 @@ func HeartBeat(interval *int, connection *websocket.Conn, lastSequence *int, hea
 			// Optionally, you could close the connection or attempt a reconnect here
 			return
 		}
+
 		*heartbeatACK = false
 		beat := HeartbeatEvent{Op: 1, S: lastSequence}
 		connection.WriteJSON(beat)
