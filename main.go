@@ -50,8 +50,9 @@ type HeartbeatEvent struct {
 //-------------------------------------------------------
 //                      Create Connection
 //-------------------------------------------------------
-func CreateConnection(gatewayURL string) (*websocket.Conn, int, error) {
+func CreateConnection() (*websocket.Conn, int, error) {
 	// Create a WebSocket connection to the gateway URL
+	gatewayURL := "wss://gateway.discord.gg/?v=10&encoding=json" 
 	connection, _, err := websocket.DefaultDialer.Dial(gatewayURL, nil)
 	if err != nil {
 		return nil, 0, err
@@ -72,7 +73,7 @@ func CreateConnection(gatewayURL string) (*websocket.Conn, int, error) {
 	// Check if the incoming payload is a Hello event
 	if incomingPayload.Op != 10 { // Hello event
 		fmt.Println("Error: Hello Event not received")
-		return nil, fmt.Errorf("Hello Event not received")
+		return nil, 0, fmt.Errorf("Hello Event not received")
 	}
 
 	// Parse the Hello event to get the heartbeat interval
@@ -105,7 +106,7 @@ func HeartBeat(interval int, connection *websocket.Conn, reconnectEvents chan Ch
 //-------------------------------------------------------
 //                      Identify Event
 //-------------------------------------------------------
-func Identify(connection *websocket.Conn) (err error, lastSequence *int) {
+func Identify(connection *websocket.Conn) () {
 	token := "<YOUR_BOT_TOKEN_HERE>"
 	
 	//--------------------------------
@@ -124,26 +125,6 @@ func Identify(connection *websocket.Conn) (err error, lastSequence *int) {
 	// send identify payload
 	//--------------------------------
 	connection.WriteMessage(websocket.TextMessage, identifyBytes)
-
-	//Grab the next gateway event to check for Hello
-	_, msg, err := connection.ReadMessage()
-	if err != nil {
-		log.Println("Connection dropped:", err)
-		return
-	}
-	//--------------------------------
-	// parse the event
-	//--------------------------------
-	var incomingPayload GatewayPayload
-	json.Unmarshal(msg, &incomingPayload)
-
-	// Check if the event is Hello
-	if incomingPayload.Op == 10 { // Hello event
-		var hello HelloEvent
-		json.Unmarshal(incomingPayload.D, &hello)
-		go HeartBeat(hello.HeartbeatInterval, connection, nil)
-	}
-
 }
 
 //-------------------------------------------------------
@@ -159,7 +140,7 @@ func HandleEvents(incomingEvents chan GatewayPayload, heartbeatChannel chan Chan
 //                      Receiving Events
 //-------------------------------------------------------
 func ReceiveEvents(connection *websocket.Conn, incomingEvents chan GatewayPayload, lastSequence *int) {
-	
+
 	for {
 		var p GatewayPayload
 		err := connection.ReadJSON(&p)
@@ -168,6 +149,7 @@ func ReceiveEvents(connection *websocket.Conn, incomingEvents chan GatewayPayloa
 			break
 		}
 
+		// Update the last sequence number based on the incoming payload
 		if p.S == nil {
 			*lastSequence = 0
 		} else {
@@ -176,6 +158,7 @@ func ReceiveEvents(connection *websocket.Conn, incomingEvents chan GatewayPayloa
 
 		incomingEvents <- p
 	}
+
 }
 
 
@@ -183,25 +166,25 @@ func main() {
 	// For receiving heartbeat(opcode 1), heartbeatack(opcode 11)
 	var lastSequence *int = new(int)
 	*lastSequence = 0
+
 	heartbeatChannel := make(chan ChannelCommunication)
 	incomingEvents := make(chan GatewayPayload)
 	disconnectEvents := make(chan ChannelCommunication)
 	reconnectEvents := make(chan ChannelCommunication)
 
-	gatewayURL := "wss://gateway.discord.gg/?v=10&encoding=json" 
 
 	// Create the connection
 	var websocketConnection *websocket.Conn
-	websocketConnection, interval, err := CreateConnection(gatewayURL)
+	websocketConnection, interval, err := CreateConnection()
 	if err != nil || interval == 0 {
 		log.Fatal("Connection error:", err)
 	}
-	
+
 	//- Connection established, interval received from Hello event
 
 	go HandleEvents(incomingEvents, heartbeatChannel, disconnectEvents, reconnectEvents, lastSequence)
 	go ReceiveEvents(websocketConnection, incomingEvents, lastSequence)
-	
+
 	go HeartBeat(interval, websocketConnection, lastSequence, heartbeatACK)
 
 
@@ -231,10 +214,5 @@ func main() {
 	// If the connection is dropped, use the resume_gateway_url to attempt to resume the session instead of starting a new one
 	// or check op codes to determine if a re-identify is needed.
 
-	//--------------------------------
-	// 2. Dial the gateway
-	// Creates the websocket connection
-	//--------------------------------
 
-	
 }
