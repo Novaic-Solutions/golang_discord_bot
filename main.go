@@ -158,7 +158,6 @@ func ReceiveEvents(connection *websocket.Conn, incomingEvents chan GatewayPayloa
 
 		incomingEvents <- p
 	}
-
 }
 
 
