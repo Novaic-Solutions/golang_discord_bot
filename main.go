@@ -87,17 +87,18 @@ func CreateConnection() (*websocket.Conn, int, error) {
 //-------------------------------------------------------
 //                      Heartbeat
 //-------------------------------------------------------
-func HeartBeat(interval int, connection *websocket.Conn, reconnectEvents chan ChannelCommunication, lastSequence *int) {
-	ticker := time.NewTicker(time.Duration(*interval) * time.Millisecond)
+func HeartBeat(heartbeatInterval *int, connection *websocket.Conn, reconnectEvents chan ChannelCommunication, lastSequence *int) {
+	ticker := time.NewTicker(time.Duration(*heartbeatInterval) * time.Millisecond)
 
 	for range ticker.C {
-		if *heartbeatACK == false {
+		if *heartbeatInterval == 0 {
 			log.Println("Heartbeat ACK not received, connection might be stale")
 			// Optionally, you could close the connection or attempt a reconnect here
 			return
 		}
 
-		*heartbeatACK = false
+		// check if the heartbeat connection should be reset or killed.
+
 		beat := HeartbeatEvent{Op: 1, S: lastSequence}
 		connection.WriteJSON(beat)
 	}
@@ -130,7 +131,7 @@ func Identify(connection *websocket.Conn) () {
 //-------------------------------------------------------
 //                      Event Handling
 //-------------------------------------------------------
-func HandleEvents(incomingEvents chan GatewayPayload, heartbeatChannel chan ChannelCommunication, disconnectEvents chan ChannelCommunication, reconnectEvents chan ChannelCommunication, lastSequence *int) {
+func HandleEvents(incomingEvents chan GatewayPayload, lastSequence *int) {
 	for payload := range incomingEvents {
 		fmt.Println("Event Received:", payload.T)
 	}
@@ -156,7 +157,33 @@ func ReceiveEvents(connection *websocket.Conn, incomingEvents chan GatewayPayloa
 			*lastSequence = *p.S
 		}
 
-		incomingEvents <- p
+		// Hello opcode 10,
+		if p.Op == 10 {
+		}
+
+		// Heartbeat ACK opcode 11
+		if p.Op == 11 || p.Op == 1 {
+		}
+
+		// Invalid Session opcode 9
+		// reconnect AND re-identify
+		if p.Op == 9 {
+			fmt.Println("Invalid Session received, reconnecting and re-identifying")
+			continue
+		}
+
+		// Reconnect opcode 7
+		// reconnect and resume session
+		if p.Op == 7 {
+			fmt.Println("Reconnect received, attempting to resume session")
+			continue
+		}
+
+
+		// Dispatch opcode 0
+		if p.Op == 0 {
+			incomingEvents <- p
+		}
 	}
 }
 
@@ -165,6 +192,8 @@ func main() {
 	// For receiving heartbeat(opcode 1), heartbeatack(opcode 11)
 	var lastSequence *int = new(int)
 	*lastSequence = 0
+	var heartbeatInterval *int = new(int)
+	*heartbeatInterval = 0
 
 	heartbeatChannel := make(chan ChannelCommunication)
 	incomingEvents := make(chan GatewayPayload)
@@ -175,16 +204,17 @@ func main() {
 	// Create the connection
 	var websocketConnection *websocket.Conn
 	websocketConnection, interval, err := CreateConnection()
-	if err != nil || interval == 0 {
-		log.Fatal("Connection error:", err)
-	}
+	// if err != nil || interval == 0 {
+	// 	log.Fatal("Connection error:", err)
+	// }
+
+	*heartbeatInterval = interval
 
 	//- Connection established, interval received from Hello event
+	go HandleEvents(incomingEvents, lastSequence)
+	go ReceiveEvents(websocketConnection, incomingEvents,  lastSequence)
 
-	go HandleEvents(incomingEvents, heartbeatChannel, disconnectEvents, reconnectEvents, lastSequence)
-	go ReceiveEvents(websocketConnection, incomingEvents, lastSequence)
-
-	go HeartBeat(interval, websocketConnection, lastSequence, heartbeatACK)
+	go HeartBeat(heartbeatInterval, websocketConnection, lastSequence, heartbeatChannel)
 
 
 	//  Each of the go routines will need to have channels between them
