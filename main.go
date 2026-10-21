@@ -50,12 +50,12 @@ type HeartbeatEvent struct {
 //-------------------------------------------------------
 //                      Create Connection
 //-------------------------------------------------------
-func CreateConnection() (*websocket.Conn, int, error) {
+func CreateConnection(connection *websocket.Conn, heartbeatInterval *int) (error) {
 	// Create a WebSocket connection to the gateway URL
 	gatewayURL := "wss://gateway.discord.gg/?v=10&encoding=json" 
 	connection, _, err := websocket.DefaultDialer.Dial(gatewayURL, nil)
 	if err != nil {
-		return nil, 0, err
+		return err
 	}
 	
 	// Wait for the initial Hello event from the gateway 
@@ -63,7 +63,7 @@ func CreateConnection() (*websocket.Conn, int, error) {
 	_, msg, err := connection.ReadMessage()
 	if err != nil {
 		log.Println("Connection dropped:", err)
-		return nil, 0, err
+		return err
 	}
 
 	// Parse the incoming message into a GatewayPayload structure
@@ -73,15 +73,15 @@ func CreateConnection() (*websocket.Conn, int, error) {
 	// Check if the incoming payload is a Hello event
 	if incomingPayload.Op != 10 { // Hello event
 		fmt.Println("Error: Hello Event not received")
-		return nil, 0, fmt.Errorf("Hello Event not received")
+		return fmt.Errorf("Hello Event not received")
 	}
 
 	// Parse the Hello event to get the heartbeat interval
 	var hello HelloEvent
 	json.Unmarshal(incomingPayload.D, &hello)
-	heartbeatInterval := hello.HeartbeatInterval
-	
-	return connection, heartbeatInterval, nil
+	*heartbeatInterval = hello.HeartbeatInterval
+
+	return nil
 }
 
 //-------------------------------------------------------
@@ -108,7 +108,7 @@ func HeartBeat(heartbeatInterval *int, connection *websocket.Conn, reconnectEven
 //                      Identify Event
 //-------------------------------------------------------
 func Identify(connection *websocket.Conn) () {
-	token := "<YOUR_BOT_TOKEN_HERE>"
+	token := ""
 	
 	//--------------------------------
 	// prepare identify payload
@@ -150,6 +150,8 @@ func ReceiveEvents(connection *websocket.Conn, incomingEvents chan GatewayPayloa
 			break
 		}
 
+		fmt.Println("ReceivedEvents: ", *p.T)
+
 		// Update the last sequence number based on the incoming payload
 		if p.S == nil {
 			*lastSequence = 0
@@ -187,34 +189,39 @@ func ReceiveEvents(connection *websocket.Conn, incomingEvents chan GatewayPayloa
 	}
 }
 
+//-------------------------------------------------------
+//                      Disconnect Session
+//-------------------------------------------------------
+func Disconnect(connection *websocket.Conn) {
+	connection.WriteJSON(GatewayPayload{Op: 1000})
+	connection.Close()
+}
 
 func main() {
-	// For receiving heartbeat(opcode 1), heartbeatack(opcode 11)
+	var sessionId *string = new(string)
+	var resumeGatewayURL *string = new(string)
 	var lastSequence *int = new(int)
-	*lastSequence = 0
 	var heartbeatInterval *int = new(int)
+	*sessionId = "NONE"
+	*lastSequence = 0
 	*heartbeatInterval = 0
+	*resumeGatewayURL = ""
 
-	heartbeatChannel := make(chan ChannelCommunication)
 	incomingEvents := make(chan GatewayPayload)
-	disconnectEvents := make(chan ChannelCommunication)
 	reconnectEvents := make(chan ChannelCommunication)
-
 
 	// Create the connection
 	var websocketConnection *websocket.Conn
-	websocketConnection, interval, err := CreateConnection()
-	// if err != nil || interval == 0 {
-	// 	log.Fatal("Connection error:", err)
-	// }
-
-	*heartbeatInterval = interval
+	err := CreateConnection(websocketConnection, heartbeatInterval)
+	if err != nil || *heartbeatInterval == 0 {
+		log.Fatal("Connection error:", err)
+	}
 
 	//- Connection established, interval received from Hello event
 	go HandleEvents(incomingEvents, lastSequence)
-	go ReceiveEvents(websocketConnection, incomingEvents,  lastSequence)
+	go ReceiveEvents(websocketConnection, incomingEvents, lastSequence)
+	go HeartBeat(heartbeatInterval, websocketConnection, reconnectEvents, lastSequence)
 
-	go HeartBeat(heartbeatInterval, websocketConnection, lastSequence, heartbeatChannel)
 
 
 	//  Each of the go routines will need to have channels between them
