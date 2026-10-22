@@ -46,7 +46,7 @@ type HelloEvent struct {
 //-------------------------------------------------------
 type HeartbeatEvent struct {
 	Op int `json:"op"`
-	S  *int `json:"s"`
+	S  int `json:"s"`
 }
 
 //-------------------------------------------------------
@@ -117,8 +117,8 @@ func HeartBeat(ctx context.Context, writeMutex *sync.Mutex, heartbeatInterval *i
 			}
 			fmt.Println("Heartbeat: Sending heartbeat with last sequence:", *lastSequence)
 			// check if the heartbeat connection should be reset or killed.
-
-			beat := HeartbeatEvent{Op: 1, S: lastSequence}
+			seq := *lastSequence
+			beat := HeartbeatEvent{Op: 1, S: seq}
 			
 			writeMutex.Lock()
 			defer writeMutex.Unlock()
@@ -166,10 +166,10 @@ func Identify(writeMutex *sync.Mutex, connection *websocket.Conn) () {
 //-------------------------------------------------------
 //                      Event Handling
 //-------------------------------------------------------
-func HandleEvents(incomingEvents chan GatewayPayload, lastSequence *int, resumeGatewayURL *string, sessionId *string) {
+func HandleEvents(incomingEvents chan *GatewayPayload, lastSequence *int, resumeGatewayURL *string, sessionId *string) {
 	fmt.Println("HandleEvents: Started handling incoming events.")
 	for payload := range incomingEvents {
-		fmt.Println("Event Received:", payload.T)
+		fmt.Println("Event Received:", *payload.T)
 
 		if *payload.T == "READY" {
 			readyObj := events.ReadyEvent{}
@@ -182,7 +182,7 @@ func HandleEvents(incomingEvents chan GatewayPayload, lastSequence *int, resumeG
 //-------------------------------------------------------
 //                      Receiving Events
 //-------------------------------------------------------
-func ReceiveEvents(ctx context.Context, connection *websocket.Conn, incomingEvents chan GatewayPayload, lastSequence *int) {
+func ReceiveEvents(ctx context.Context, connection *websocket.Conn, incomingEvents chan *GatewayPayload, lastSequence *int) {
 	fmt.Println("ReceiveEvents: Started receiving events.")
 	for {
 		select {
@@ -194,44 +194,45 @@ func ReceiveEvents(ctx context.Context, connection *websocket.Conn, incomingEven
 			fmt.Println("Attempting to read JSON message from the websocket connection.")
 			if err := connection.ReadJSON(&message); err != nil {
 				log.Println("Error reading JSON:", err)
+				time.Sleep(3 * time.Second)
 				break
 			}
 			fmt.Println("ReceivedEvents: ", *message.T)
 
-		// // Update the last sequence number based on the incoming payload
-		// if message.S == nil {
-		// 	*lastSequence = 0
-		// } else {
-		// 	*lastSequence = *message.S
-		// }
+			// Update the last sequence number based on the incoming payload
+			if message.S == nil {
+				*lastSequence = 0
+			} else {
+				*lastSequence = *message.S
+			}
 
-		// // Hello opcode 10,
-		// if message.Op == 10 {
-		// }
+			// Hello opcode 10,
+			if message.Op == 10 {
+			}
 
-		// // Heartbeat ACK opcode 11
-		// if message.Op == 11 || message.Op == 1 {
-		// }
+			// Heartbeat ACK opcode 11
+			if message.Op == 11 || message.Op == 1 {
+			}
 
-		// // Invalid Session opcode 9
-		// // reconnect AND re-identify
-		// if message.Op == 9 {
-		// 	fmt.Println("Invalid Session received, reconnecting and re-identifying")
-		// 	continue
-		// }
+			// Invalid Session opcode 9
+			// reconnect AND re-identify
+			if message.Op == 9 {
+				fmt.Println("Invalid Session received, reconnecting and re-identifying")
+				continue
+			}
 
-		// // Reconnect opcode 7
-		// // reconnect and resume session
-		// if message.Op == 7 {
-		// 	fmt.Println("Reconnect received, attempting to resume session")
-		// 	continue
-		// }
+			// Reconnect opcode 7
+			// reconnect and resume session
+			if message.Op == 7 {
+				fmt.Println("Reconnect received, attempting to resume session")
+				continue
+			}
 
-		// // Dispatch opcode 0
-		// if message.Op == 0 {
-		// 	incomingEvents <- message
-		// }
-	}
+			// Dispatch opcode 0
+			if message.Op == 0 {
+				incomingEvents <- message
+			}
+		}
 
 	}
 }
@@ -259,7 +260,7 @@ func main() {
 	*heartbeatInterval = 0
 	*resumeGatewayURL = ""
 
-	incomingEvents := make(chan GatewayPayload)
+	incomingEvents := make(chan *GatewayPayload)
 	reconnectEvents := make(chan ChannelCommunication)
 
 	time.Sleep(4 * time.Second)
@@ -277,7 +278,7 @@ func main() {
 	fmt.Println("Main: Connection established, starting event handlers...")
 	
 	//- Connection established, interval received from Hello event	
-	time.Sleep(8 * time.Second)
+	//time.Sleep(1 * time.Second)
 
 	wg.Go(func() {
 		ReceiveEvents(ctx, websocketConnection, incomingEvents, lastSequence)
@@ -285,12 +286,11 @@ func main() {
 
 	fmt.Println("Main: ReceiveEvents started.")
 	
-	time.Sleep(8 * time.Second)
+	//time.Sleep(8 * time.Second)
 	go HeartBeat(ctx, writeMutex, heartbeatInterval, websocketConnection, reconnectEvents, lastSequence)
 	fmt.Println("Main: HeartBeat started.")
 
-
-	time.Sleep(8 * time.Second)
+	//time.Sleep(8 * time.Second)
 	Identify(writeMutex, websocketConnection)
 	fmt.Println("Main: Identify sent.")
 
