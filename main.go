@@ -55,7 +55,9 @@ type HeartbeatEvent struct {
 //                      Create Connection
 //-------------------------------------------------------
 func CreateConnection(heartbeatInterval *int) (*websocket.Conn, error) {
+	//--------------------------------------------------
 	// Create a WebSocket connection to the gateway URL
+	//--------------------------------------------------
 	fmt.Println("CreateConnection: Creating connection to the gateway...")
 
 	gatewayURL := "wss://gateway.discord.gg/?v=10&encoding=json" 
@@ -66,8 +68,11 @@ func CreateConnection(heartbeatInterval *int) (*websocket.Conn, error) {
 	}
 	
 	fmt.Println("CreateConnection: Connection established successfully. Waiting for Hello event...")
+	
+	//--------------------------------------------------
 	// Wait for the initial Hello event from the gateway 
 	// to get the heartbeat interval
+	//--------------------------------------------------
 	_, msg, err := connection.ReadMessage()
 	
 	if err != nil {
@@ -77,17 +82,25 @@ func CreateConnection(heartbeatInterval *int) (*websocket.Conn, error) {
 
 	fmt.Println("CreateConnection: Received initial message from the gateway.")
 	fmt.Println("CreateConnection: Parsing Hello event to extract heartbeat interval...")
-	// Parse the incoming message into a GatewayPayload structure
+	//--------------------------------------------------
+	// Parse the incoming message into a
+	//  GatewayPayload structure
+	//--------------------------------------------------
 	var incomingPayload GatewayPayload
 	json.Unmarshal(msg, &incomingPayload)
 	
+	//--------------------------------------------------
 	// Check if the incoming payload is a Hello event
-	if incomingPayload.Op != 10 { // Hello event
+	//--------------------------------------------------
+	if incomingPayload.Op != 10 {
 		fmt.Println("CreateConnection: Error: Hello Event not received")
 		return connection, fmt.Errorf("Hello Event not received")
 	}
 
-	// Parse the Hello event to get the heartbeat interval
+	//--------------------------------------------------
+	// Parse the Hello event to get
+	//  the heartbeat interval
+	//--------------------------------------------------
 	var hello HelloEvent
 	json.Unmarshal(*incomingPayload.D, &hello)
 	*heartbeatInterval = hello.HeartbeatInterval
@@ -97,7 +110,7 @@ func CreateConnection(heartbeatInterval *int) (*websocket.Conn, error) {
 }
 
 //-------------------------------------------------------
-//						
+//						Send Heartbeat Event
 //-------------------------------------------------------
 func SendHeartbeat(writeMutex *sync.Mutex, connection *websocket.Conn, lastSequence *int) error {
 	beat := HeartbeatEvent{Op: 1, D: lastSequence}
@@ -124,12 +137,16 @@ func HeartBeat(ctx context.Context, writeMutex *sync.Mutex, heartbeatInterval *i
 	
 	ticker := time.NewTicker(time.Duration(*heartbeatInterval) * time.Millisecond)
 	defer ticker.Stop()
+
 	fmt.Println("HeartBeat: Starting heartbeat routine with interval:", *heartbeatInterval)
+	
 	for {
 		select {
+		
 		case <-ctx.Done():
 			fmt.Println("HeartBeat: Context cancelled, stopping heartbeat.")
 			return
+		
 		case <-ticker.C:
 			fmt.Println("HeartBeat: Ticker ticked, preparing to send heartbeat.")
 			if *heartbeatInterval == 0 {
@@ -150,11 +167,20 @@ func HeartBeat(ctx context.Context, writeMutex *sync.Mutex, heartbeatInterval *i
 }
 
 //-------------------------------------------------------
+//                      Resume Event
+//-------------------------------------------------------
+func Resume(writeMutex *sync.Mutex, connection *websocket.Conn, token *string, sessionId *string, lastSequence *int) {
+
+}
+
+
+
+//-------------------------------------------------------
 //                      Identify Event
 //-------------------------------------------------------
-func Identify(writeMutex *sync.Mutex, connection *websocket.Conn) () {
-	token := ""
-	
+func Identify(writeMutex *sync.Mutex,connection *websocket.Conn, token *string) () {
+	// token := ""
+
 	//--------------------------------
 	// prepare identify payload
 	//--------------------------------
@@ -162,7 +188,7 @@ func Identify(writeMutex *sync.Mutex, connection *websocket.Conn) () {
 		"token": "Bot %s",
 		"properties": { "os": "linux", "browser": "disco", "device": "disco" },
 		"intents": 53608447
-	}`, token)
+	}`, *token)
 	
 	// done this way because I dont have a proper struct for the identify payload
 	// so it cant just be serialized directly with WriteJSON()
@@ -206,9 +232,11 @@ func ReceiveEvents(ctx context.Context, writeMutex *sync.Mutex, connection *webs
 	fmt.Println("ReceiveEvents: Started receiving events.")
 	for {
 		select {
+
 		case <-ctx.Done():
 			fmt.Println("ReceiveEvents: Context cancelled, stopping event reception.")
 			return
+		
 		default:
 			message := new(GatewayPayload)
 			fmt.Println("ReceiveEvents: Attempting to read JSON message from the websocket connection.")
@@ -223,30 +251,48 @@ func ReceiveEvents(ctx context.Context, writeMutex *sync.Mutex, connection *webs
 			fmt.Println("ReceiveEvents: JSON message received:", message)
 
 			switch message.Op {
-			// Hello opcode 10,
+			
+			//--------------------------------------------------
+			// Hello opcode 10
+			//--------------------------------------------------
 			case 10:
 				fmt.Println("ReceiveEvents: Hello event received, starting heartbeat routine.")
+			
+			//--------------------------------------------------
 			// Heartbeat ACK opcode 11
+			//--------------------------------------------------
 			case 11:
 				fmt.Println("ReceiveEvents: Heartbeat ACK received.")
+			
+			//--------------------------------------------------
 			// Invalid Session opcode 9
 			// reconnect AND re-identify
+			//--------------------------------------------------
 			case 9:
 				fmt.Println("ReceiveEvents: Invalid Session received, reconnecting and re-identifying")
 				continue
+
+			//--------------------------------------------------
 			// Reconnect opcode 7
 			// reconnect and resume session
+			//--------------------------------------------------
 			case 7:
 				fmt.Println("ReceiveEvents: Reconnect received, attempting to resume session")
 				continue
+
+			//--------------------------------------------------
 			// Heartbeat request opcode 1
+			//--------------------------------------------------
 			case 1:
 				fmt.Println("ReceiveEvents: Heartbeat request received, sending heartbeat.")
 				beatErr := SendHeartbeat(writeMutex, connection, lastSequence)
 				if beatErr != nil {
 					fmt.Println("ReceiveEvents: Error sending heartbeat:", beatErr)
 				}
+
+			//--------------------------------------------------
 			// Dispatch opcode 0
+			//--------------------------------------------------
 			case 0:
 				*lastSequence = *message.S
 				fmt.Println("ReceiveEvents: Dispatch event received, forwarding to incoming events channel.")
@@ -279,17 +325,23 @@ func main() {
 	var resumeGatewayURL *string = new(string)
 	var lastSequence *int = new(int)
 	var heartbeatInterval *int = new(int)
+	var token *string = new(string)
 	*sessionId = "NONE"
 	*lastSequence = 0
 	*heartbeatInterval = 0
 	*resumeGatewayURL = ""
+	*token = "MTU2MDQ5NjUzMjIzMzUyNzM4Ng.GNLrWG.vr-8dNThWquA3p5Xc7tDUlVQs_Y_UCrHl3qDb8"
 
 	incomingEvents := make(chan *GatewayPayload)
 	reconnectEvents := make(chan ChannelCommunication)
 
-	time.Sleep(4 * time.Second)
-	go HandleEvents(incomingEvents, lastSequence, resumeGatewayURL, sessionId)
-	fmt.Println("Main: HandleEvents started.")
+	//--------------------------------------------------
+	// Start the handle events go routine.
+	//--------------------------------------------------
+	wg.Go(func() {
+		HandleEvents(incomingEvents, lastSequence, resumeGatewayURL, sessionId)
+	})
+
 
 	// Create the connection
 	fmt.Println("Main: Creating connection to the gateway...")
@@ -298,7 +350,7 @@ func main() {
 		log.Fatal("Connection error:", err)
 	}
 
-	Identify(writeMutex, websocketConnection)
+	Identify(writeMutex, websocketConnection, token)
 	fmt.Println("Main: Identify sent.")
 	fmt.Println("Main: Connection established, starting event handlers...")
 	
@@ -312,7 +364,9 @@ func main() {
 	fmt.Println("Main: ReceiveEvents started.")
 	
 	//time.Sleep(8 * time.Second)
-	go HeartBeat(ctx, writeMutex, heartbeatInterval, websocketConnection, reconnectEvents, lastSequence)
+	wg.Go(func() {
+		HeartBeat(ctx, writeMutex, heartbeatInterval, websocketConnection, reconnectEvents, lastSequence)
+	})
 	fmt.Println("Main: HeartBeat started.")
 
 	//time.Sleep(8 * time.Second)
