@@ -54,19 +54,19 @@ type HeartbeatEvent struct {
 //-------------------------------------------------------
 //                      Create Connection
 //-------------------------------------------------------
-func CreateConnection(heartbeatInterval *int) (*websocket.Conn, error) {
+func CreateConnection(url string, heartbeatInterval *int) (*websocket.Conn, error) {
 	//--------------------------------------------------
 	// Create a WebSocket connection to the gateway URL
 	//--------------------------------------------------
 	fmt.Println("CreateConnection: Creating connection to the gateway...")
 
-	gatewayURL := "wss://gateway.discord.gg/?v=10&encoding=json" 
+	gatewayURL := url
 	connection, _, err := websocket.DefaultDialer.Dial(gatewayURL, nil)
 	if err != nil {
 		log.Println("CreateConnection: Error creating connection:", err)
 		return nil, err
 	}
-	
+
 	fmt.Println("CreateConnection: Connection established successfully. Waiting for Hello event...")
 	
 	//--------------------------------------------------
@@ -172,8 +172,6 @@ func HeartBeat(ctx context.Context, writeMutex *sync.Mutex, heartbeatInterval *i
 func Resume(writeMutex *sync.Mutex, connection *websocket.Conn, token *string, sessionId *string, lastSequence *int) {
 
 }
-
-
 
 //-------------------------------------------------------
 //                      Identify Event
@@ -330,7 +328,7 @@ func main() {
 	*lastSequence = 0
 	*heartbeatInterval = 0
 	*resumeGatewayURL = ""
-	*token = "MTU2MDQ5NjUzMjIzMzUyNzM4Ng.GNLrWG.vr-8dNThWquA3p5Xc7tDUlVQs_Y_UCrHl3qDb8"
+	*token = ""
 
 	incomingEvents := make(chan *GatewayPayload)
 	reconnectEvents := make(chan ChannelCommunication)
@@ -342,34 +340,25 @@ func main() {
 		HandleEvents(incomingEvents, lastSequence, resumeGatewayURL, sessionId)
 	})
 
-
 	// Create the connection
 	fmt.Println("Main: Creating connection to the gateway...")
-	websocketConnection, err := CreateConnection(heartbeatInterval)
+	websocketConnection, err := CreateConnection("wss://gateway.discord.gg/?v=10&encoding=json",heartbeatInterval)
 	if err != nil || *heartbeatInterval == 0 {
 		log.Fatal("Connection error:", err)
 	}
 
 	Identify(writeMutex, websocketConnection, token)
 	fmt.Println("Main: Identify sent.")
-	fmt.Println("Main: Connection established, starting event handlers...")
-	
-	//- Connection established, interval received from Hello event	
-	//time.Sleep(1 * time.Second)
 
 	wg.Go(func() {
 		ReceiveEvents(ctx, writeMutex, websocketConnection, incomingEvents, lastSequence)
 	})
 
-	fmt.Println("Main: ReceiveEvents started.")
-	
-	//time.Sleep(8 * time.Second)
 	wg.Go(func() {
 		HeartBeat(ctx, writeMutex, heartbeatInterval, websocketConnection, reconnectEvents, lastSequence)
 	})
-	fmt.Println("Main: HeartBeat started.")
 
-	//time.Sleep(8 * time.Second)
+	fmt.Println("Main: HeartBeat started.")
 	fmt.Println("Main: Event handlers started. Beginning wait")
 
 	wg.Wait()
@@ -378,33 +367,4 @@ func main() {
 	close(incomingEvents)
 	close(reconnectEvents)
 	Disconnect(websocketConnection)
-
-
-	//  Each of the go routines will need to have channels between them
-	//  for listening for reconnects, or ready events, etc, rather than 
-	//  relying on shared pointers.
-
-
-	// connect
-	// 
-	// get hello event from gateway with heartbeat interval
-	//
-	// start heartbeat
-	//    heart beat should listen for heartbeat acks (opcode 11), if ack isnt received within the interval, reconnect
-	//    then the connection should be re-established and the process repeated
-	//
-	//    if another opcode 1 is received, respond with a heartbeat immediately
-	//
-	// send Identify payload to authenticate with the gateway
-	//
-	// receive Ready event (opcode 1) which indicates successful handshake (and auth)
-	// the Ready event also contains resume_gateway_url which can be used to resume the session if disconnected
-	// and should be kept track of.
-	// 
-	// Start event loop to handle incoming events from the gateway.
-	//
-	// If the connection is dropped, use the resume_gateway_url to attempt to resume the session instead of starting a new one
-	// or check op codes to determine if a re-identify is needed.
-
-
 }
