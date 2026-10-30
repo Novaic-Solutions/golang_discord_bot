@@ -1,4 +1,4 @@
-package main
+//package main_back
 
 import (
 	// "github.com/Novaic-Solutions/golang_discord_module/data"
@@ -314,7 +314,7 @@ func Disconnect(connection *websocket.Conn) {
 }
 
 
-func main() {
+func poop() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	var wg sync.WaitGroup
