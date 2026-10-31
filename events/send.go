@@ -62,9 +62,9 @@ type SendUpdatePresence struct {
 }
 
 type IdentifyConnection struct {
-	Os *string `json:"os,omitempty"`
-	Browser *string `json:"browser,omitempty"`
-	Device *string `json:"device,omitempty"`
+	Os string `json:"os"`
+	Browser string `json:"browser"`
+	Device string `json:"device"`
 }
 
 type  GatewayPresenceUpdate struct {

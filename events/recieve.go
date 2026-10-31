@@ -16,7 +16,7 @@ import (
 
 
 type HelloEvent struct {
-	Heartbeat_interval *int `json:"heartbeat_interval,omitempty"`
+	Heartbeat_interval int `json:"heartbeat_interval,omitempty"`
 }
 
 type ReadyEvent struct {

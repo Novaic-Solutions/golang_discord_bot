@@ -134,7 +134,6 @@ func SendHeartbeat(writeMutex *sync.Mutex, connection *websocket.Conn, lastSeque
 //                      Heartbeat
 //-------------------------------------------------------
 func HeartBeat(ctx context.Context, writeMutex *sync.Mutex, heartbeatInterval *int, connection *websocket.Conn, reconnectEvents chan ChannelCommunication, lastSequence *int) {
-	
 	ticker := time.NewTicker(time.Duration(*heartbeatInterval) * time.Millisecond)
 	defer ticker.Stop()
 
@@ -176,7 +175,7 @@ func Resume(writeMutex *sync.Mutex, connection *websocket.Conn, token *string, s
 //-------------------------------------------------------
 //                      Identify Event
 //-------------------------------------------------------
-func Identify(writeMutex *sync.Mutex,connection *websocket.Conn, token *string) () {
+func Identify(writeMutex *sync.Mutex, connection *websocket.Conn, token *string) () {
 	// token := ""
 
 	//--------------------------------
