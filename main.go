@@ -59,32 +59,6 @@ func CreateConnection(url string) (*websocket.Conn, error) {
 	}
 
 	return connection, nil
-	// fmt.Println("CreateConnection: Connection established successfully. Waiting for Hello event...")
-
-	// _, msg, err := connection.ReadMessage()
-
-	// if err != nil {
-	// 	log.Println("CreateConnection: Connection dropped:", err)
-	// 	return connection, err
-	// }
-
-	// fmt.Println("CreateConnection: Received initial message from the gateway.")
-	// fmt.Println("CreateConnection: Parsing Hello event to extract heartbeat interval...")
-
-	// var incomingPayload GatewayPayload
-	// json.Unmarshal(msg, &incomingPayload)
-	
-	// if incomingPayload.Op != 10 {
-	// 	fmt.Println("CreateConnection: Error: Hello Event not received")
-	// 	return connection, fmt.Errorf("Hello Event not received")
-	// }
-
-	// var hello HelloEvent
-	// json.Unmarshal(*incomingPayload.D, &hello)
-	// *heartbeatInterval = hello.HeartbeatInterval
-	// fmt.Println("CreateConnection: Extracted heartbeat interval:", *heartbeatInterval)
-
-	// return connection, nil
 }
 
 //------------------------------------------------------------------------------------
@@ -201,9 +175,25 @@ func EventHandler(ctx context.Context) {
 func SendMessage(ctx context.Context, writeMutex *sync.Mutex, connection *websocket.Conn, sendChan <-chan OutgoingMessage) {
 	// Get message objects off a channel to send them through the WebSocket connection
 	for outMsg := range sendChan {
-		writeMutex.Lock()
-		
+		select {
+			
+			case <-ctx.Done():
+				return
+
+		    default:
+				data, err := json.Marshal(outMsg)
+				if err != nil {
+					fmt.Println("SendMessage: Error marshaling message:", err)
+					continue
+				}
+
+				writeMutex.Lock()
+				connection.WriteMessage(websocket.TextMessage, data)
+				writeMutex.Unlock()
+		}
+	}
 }
+
 
 //------------------------------------------------------------------------------------
 //     Server manager loop
