@@ -200,6 +200,9 @@ func EventHandler(ctx context.Context) {
 //------------------------------------------------------------------------------------
 func SendMessage(ctx context.Context, writeMutex *sync.Mutex, connection *websocket.Conn, sendChan <-chan OutgoingMessage) {
 	// Get message objects off a channel to send them through the WebSocket connection
+	for outMsg := range sendChan {
+		writeMutex.Lock()
+		
 }
 
 //------------------------------------------------------------------------------------
@@ -208,13 +211,13 @@ func SendMessage(ctx context.Context, writeMutex *sync.Mutex, connection *websoc
 //------------------------------------------------------------------------------------
 func ServerManager(ctx context.Context) {
 	// outbound message channel for sending messages to the server
-	sendChan := make(chan OutgoingMessage)
+	sendChan := make(chan OutgoingMessage, 100)
 	// inbound dispatch events channel
-	eventHandler := make(chan IncomingEvent)
+	eventHandler := make(chan IncomingEvent, 100)
 	// heartbeat channel
-	heartbeatChan := make(chan struct{})
+	heartbeatChan := make(chan struct{}, 20)
 	// server manager chan
-	serverChan := make(chan struct{})
+	serverChan := make(chan struct{}, 5)
 
 
 	// create connection
