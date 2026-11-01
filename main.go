@@ -2,15 +2,18 @@ package main
 
 import (
 	// "github.com/Novaic-Solutions/golang_discord_module/data"
-	"github.com/Novaic-Solutions/golang_discord_module/events"
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
-	"context"
 	"os"
 	"os/signal"
-	"syscall"
 	"sync"
+	"syscall"
+
+	"github.com/Novaic-Solutions/golang_discord_module/data"
+	"github.com/Novaic-Solutions/golang_discord_module/events"
+
 	//"math/rand/v2"
 	"github.com/gorilla/websocket"
 
@@ -43,6 +46,16 @@ type IncomingEvent struct {
 //---------------
 type HelloEvent struct {
 	HeartbeatInterval int `json:"heartbeat_interval"`
+}
+
+//----------------
+// type 1 -> send heartbeat
+// type 2 -> heartbeat ack
+// type 3 -> reset
+// type 4 -> set interval
+type HeartbeatEvent struct {
+	Type int
+	Interval int64
 }
 
 //------------------------------------------------------------------------------------
@@ -92,7 +105,60 @@ func SendIdentify(writeMutex *sync.Mutex, connection *websocket.Conn, token stri
 //     Handles the periodic heartbeat signal to ensure the system is alive.
 //     Needs to be able to reset the heartbeat timer and the loop itself if needed.
 //------------------------------------------------------------------------------------
-func HeartBeat(ctx context.Context) {
+func HeartBeat(ctx context.Context, sequence *int64, heartbeatChan <-chan HeartbeatEvent, sendChan chan<- OutgoingMessage) {
+	heartbeatAck := false
+	var lastInerval time.Time
+	var nextInterval time.Time
+
+	for {
+		select {
+
+		case <-ctx.Done():
+			fmt.Println("HeartBeat: Context cancelled, stopping heartbeat loop.")
+			return
+		
+		case event := <-heartbeatChan:
+			switch event.Type {
+			case 1:
+				beatEvent := fmt.Sprintf(`{"op":1,"d":%d}`, *sequence)
+				data := []byte(beatEvent)
+				sendChan <- OutgoingMessage{
+					Type: "Heartbeat",
+					Data: data,
+				}
+			case 2:
+				fmt.Println("HeartBeat: Heartbeat ACK received.")
+				heartbeatAck = true
+			case 3:
+				fmt.Println("HeartBeat: Reset received.")
+				lastInerval = time.Time{}
+				nextInterval = time.Time{}
+				heartbeatAck = false
+			case 4:
+				fmt.Println("HeartBeat: Set interval received.")
+				lastInerval = time.Now()
+				nextInterval = lastInerval.Add(time.Duration(event.Interval) * time.Millisecond)
+			}
+		
+		default:
+			if !lastInerval.IsZero() && time.Now().After(nextInterval) {
+				if !heartbeatAck {
+					fmt.Println("HeartBeat: Heartbeat not acknowledged, resending...")
+				}
+				beatEvent := fmt.Sprintf(`{"op":1,"d":%d}`, *sequence)
+				data := []byte(beatEvent)
+				sendChan <- OutgoingMessage{
+					Type: "Heartbeat",
+					Data: data,
+				}
+				lastInerval = time.Now()
+				nextInterval = lastInerval.Add(time.Duration(nextInterval.Sub(lastInerval)))
+				heartbeatAck = false
+			} else {
+				time.Sleep(100 * time.Millisecond)
+			}
+		}
+	}
 }
 
 //------------------------------------------------------------------------------------
@@ -200,12 +266,13 @@ func SendMessage(ctx context.Context, writeMutex *sync.Mutex, connection *websoc
 //	   Manages the loops and the connection object
 //------------------------------------------------------------------------------------
 func ServerManager(ctx context.Context) {
+	sequence := new(int64)
 	// outbound message channel for sending messages to the server
 	sendChan := make(chan OutgoingMessage, 100)
 	// inbound dispatch events channel
 	eventHandler := make(chan IncomingEvent, 100)
 	// heartbeat channel
-	heartbeatChan := make(chan struct{}, 20)
+	heartbeatChan := make(chan HeartbeatEvent, 20)
 	// server manager chan
 	serverChan := make(chan struct{}, 5)
 
