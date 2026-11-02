@@ -58,6 +58,17 @@ type HeartbeatEvent struct {
 	Interval int64
 }
 
+
+//-----------------
+// type 1 -> session_id
+// type 2 -> sequence
+// type 3 -> resume_url
+// type 4 -> reset
+type ServerEvent struct {
+	Type int
+	Data any
+}
+
 //------------------------------------------------------------------------------------
 //     Make a new connection object to the server
 //------------------------------------------------------------------------------------
@@ -77,16 +88,19 @@ func CreateConnection(url string) (*websocket.Conn, error) {
 //------------------------------------------------------------------------------------
 //     Resume the connection
 //------------------------------------------------------------------------------------
-func ResumeConnection(conn *websocket.Conn, resumeUrl string) (*websocket.Conn, error) {
+func ResumeConnection(conn *websocket.Conn, resumeUrl string) (error) {
 	conn.Close()
-	newConn, _, err := websocket.DefaultDialer.Dial(resumeUrl, nil)
+	conn, _, err := websocket.DefaultDialer.Dial(resumeUrl, nil)
 	if err != nil {
 		log.Println("ResumeConnection: Error creating new connection:", err)
-		return nil, err
+		return err
 	}
-	return newConn, nil
+	return nil
 }
 
+func Resume(conn *websocket.Conn, sessionId string, sequence *int64) (*websocket.Conn, error) {
+
+}
 
 //------------------------------------------------------------------------------------
 //     Send Identify payload to the server to authenticate the connection
@@ -130,12 +144,13 @@ func HeartBeat(ctx context.Context, sequence *int64, heartbeatChan <-chan Heartb
 		case <-ctx.Done():
 			fmt.Println("HeartBeat: Context cancelled, stopping heartbeat loop.")
 			return
-		
+
 		case event := <-heartbeatChan:
 			switch event.Type {
 			case 1:
 				beatEvent := fmt.Sprintf(`{"op":1,"d":%d}`, *sequence)
 				data := []byte(beatEvent)
+				// ---- Send heartbeat message to the gateway ----
 				sendChan <- OutgoingMessage{
 					Type: "Heartbeat",
 					Data: data,
@@ -153,7 +168,7 @@ func HeartBeat(ctx context.Context, sequence *int64, heartbeatChan <-chan Heartb
 				lastInerval = time.Now()
 				nextInterval = lastInerval.Add(time.Duration(event.Interval) * time.Millisecond)
 			}
-		
+
 		default:
 			if !lastInerval.IsZero() && time.Now().After(nextInterval) {
 				if !heartbeatAck {
@@ -161,6 +176,7 @@ func HeartBeat(ctx context.Context, sequence *int64, heartbeatChan <-chan Heartb
 				}
 				beatEvent := fmt.Sprintf(`{"op":1,"d":%d}`, *sequence)
 				data := []byte(beatEvent)
+				// ---- Send heartbeat message to the gateway ----
 				sendChan <- OutgoingMessage{
 					Type: "Heartbeat",
 					Data: data,
@@ -182,35 +198,34 @@ func HeartBeat(ctx context.Context, sequence *int64, heartbeatChan <-chan Heartb
 func EventListener(ctx context.Context, connection *websocket.Conn, sendChan chan<- OutgoingMessage, incomingEvents chan<- *GatewayPayload) {
 	// loop over all incoming events from the WebSocketConnection
 	//    - Switch to check the op codes 
-	//     
 	//    - Pass dispatch events (opcode 0) to the event handler
 
 	for {
 		select {
-		
+
 		case <-ctx.Done():
 			fmt.Println("EventListener: Context cancelled, stopping event reception.")
 			return
-		
+
 		default:
 			message := new(GatewayPayload)
-			
+
 			err := connection.ReadJSON(&message)
 			if err != nil {
 				log.Println("Error reading JSON:", err)
 				time.Sleep(3 * time.Second)
-				return
+				continue
 			}
 
 			switch message.Op {
-				
+
 			case 11:
 				fmt.Println("EventListener: Heartbeat ACK received.")
 
 			case 10:
 				fmt.Println("EventListener: Hello event received.")
 				// tell heartbeat loop to set interval based on the hello event's heartbeat interval
-			
+
 			case 9:
 				fmt.Println("EventListener: Invalid session received.")
 				// sent when the gateway:
@@ -226,7 +241,7 @@ func EventListener(ctx context.Context, connection *websocket.Conn, sendChan cha
 			case 1:
 				fmt.Println("EventListener: Heartbeat request received.")
 				// send heartbeat
-			
+
 			case 0:
 				if *message.T == "READY" {
 					fmt.Println("EventListener: READY event received.")
@@ -256,7 +271,7 @@ func SendMessage(ctx context.Context, writeMutex *sync.Mutex, connection *websoc
 	// Get message objects off a channel to send them through the WebSocket connection
 	for outMsg := range sendChan {
 		select {
-			
+
 			case <-ctx.Done():
 				return
 
@@ -267,13 +282,22 @@ func SendMessage(ctx context.Context, writeMutex *sync.Mutex, connection *websoc
 					continue
 				}
 
-				writeMutex.Lock()
-				connection.WriteMessage(websocket.TextMessage, data)
-				writeMutex.Unlock()
+				for {
+					writeMutex.Lock()
+
+					err = connection.WriteMessage(websocket.TextMessage, data)
+					if err != nil {
+						fmt.Println("SendMessage: Error sending message:", err)
+						writeMutex.Unlock()
+						time.Sleep(time.Second) // wait a bit before retrying
+					} else {
+						writeMutex.Unlock()
+						break
+					}
+				}
 		}
 	}
 }
-
 
 //------------------------------------------------------------------------------------
 //     Server manager loop
@@ -281,6 +305,9 @@ func SendMessage(ctx context.Context, writeMutex *sync.Mutex, connection *websoc
 //------------------------------------------------------------------------------------
 func ServerManager(ctx context.Context) {
 	sequence := new(int64)
+	sessionId := new(string)
+	resumeUrl := new(string)
+
 	// outbound message channel for sending messages to the server
 	sendChan := make(chan OutgoingMessage, 100)
 	// inbound dispatch events channel
@@ -288,7 +315,7 @@ func ServerManager(ctx context.Context) {
 	// heartbeat channel
 	heartbeatChan := make(chan HeartbeatEvent, 20)
 	// server manager chan
-	serverChan := make(chan struct{}, 5)
+	serverChan := make(chan ServerEvent, 5)
 
 
 	// create connection

@@ -68,13 +68,13 @@ func CreateConnection(url string, heartbeatInterval *int) (*websocket.Conn, erro
 	}
 
 	fmt.Println("CreateConnection: Connection established successfully. Waiting for Hello event...")
-	
+
 	//--------------------------------------------------
 	// Wait for the initial Hello event from the gateway 
 	// to get the heartbeat interval
 	//--------------------------------------------------
 	_, msg, err := connection.ReadMessage()
-	
+
 	if err != nil {
 		log.Println("CreateConnection: Connection dropped:", err)
 		return connection, err
