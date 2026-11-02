@@ -75,6 +75,20 @@ func CreateConnection(url string) (*websocket.Conn, error) {
 }
 
 //------------------------------------------------------------------------------------
+//     Resume the connection
+//------------------------------------------------------------------------------------
+func ResumeConnection(conn *websocket.Conn, resumeUrl string) (*websocket.Conn, error) {
+	conn.Close()
+	newConn, _, err := websocket.DefaultDialer.Dial(resumeUrl, nil)
+	if err != nil {
+		log.Println("ResumeConnection: Error creating new connection:", err)
+		return nil, err
+	}
+	return newConn, nil
+}
+
+
+//------------------------------------------------------------------------------------
 //     Send Identify payload to the server to authenticate the connection
 //------------------------------------------------------------------------------------
 func SendIdentify(writeMutex *sync.Mutex, connection *websocket.Conn, token string) OutgoingMessage {
