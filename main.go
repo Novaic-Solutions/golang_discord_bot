@@ -200,6 +200,13 @@ func EventListener(ctx context.Context, connection *websocket.Conn, sendChan cha
 	//    - Switch to check the op codes 
 	//    - Pass dispatch events (opcode 0) to the event handler
 
+
+	// TODO: Add in checks for handling server events like session invalidation, reconnect requests, etc.
+	//       requires sending an object up to the server itself through its channel if a complete
+	//       reset of the session is required.
+	//       If not, just using the Resume() function should suffice to continue the session.
+	//       Also need to make sure sessionid, resumeurl, sequence
+
 	for {
 		select {
 
