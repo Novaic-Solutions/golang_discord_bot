@@ -309,35 +309,29 @@ func EventHandler(ctx context.Context) {
 //------------------------------------------------------------------------------------
 //     Sends outgoing messages to the server through the WebSocket connection.
 //------------------------------------------------------------------------------------
-func SendMessage(ctx context.Context, writeMutex *sync.Mutex, connection *websocket.Conn, sendChan <-chan OutgoingMessage) {
+func SendMessage(ctx context.Context, writeMutex *sync.Mutex, connection *websocket.Conn, sendChan <-chan OutgoingMessage, serverChan chan<- ServerEvent) {
 	// Get message objects off a channel to send them through the WebSocket connection
-	for outMsg := range sendChan {
+
+	for {
 		select {
 
-			case <-ctx.Done():
-				return
+		case <-ctx.Done():
+			return
 
-		    default:
-				data, err := json.Marshal(outMsg)
-				if err != nil {
-					fmt.Println("SendMessage: Error marshaling message:", err)
-					continue
+		case outMsg := <-sendChan:
+			writeMutex.Lock()
+			defer writeMutex.Unlock()
+
+			err := connection.WriteMessage(websocket.TextMessage, outMsg.Data)
+			if err != nil {
+				if err, ok := err.(*websocket.CloseError); ok {
+					serverChan <- CheckErrorCode(err)
 				}
-
-				for {
-					writeMutex.Lock()
-
-					err = connection.WriteMessage(websocket.TextMessage, data)
-					if err != nil {
-						fmt.Println("SendMessage: Error sending message:", err)
-						writeMutex.Unlock()
-						time.Sleep(time.Second) // wait a bit before retrying
-					} else {
-						writeMutex.Unlock()
-						break
-					}
-				}
+				time.Sleep(time.Second) // wait a bit before retrying
+			}
 		}
+
+		time.Sleep(time.Millisecond * 50)
 	}
 }
 
