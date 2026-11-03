@@ -339,7 +339,7 @@ func SendMessage(ctx context.Context, writeMutex *sync.Mutex, connection *websoc
 //     Server manager loop
 //	   Manages the loops and the connection object
 //------------------------------------------------------------------------------------
-func ServerManager(ctx context.Context) {
+func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mutex) {
 	sequence := new(int64)
 	sessionId := new(string)
 	resumeUrl := new(string)
@@ -363,6 +363,12 @@ func ServerManager(ctx context.Context) {
 		select {
 		case serverEvent := <-serverChan:
 			switch serverEvent.Type {
+			case 1:
+				sessionId = serverEvent.Data.(*string)
+			case 2:
+				sequence = serverEvent.Data.(*int64)
+			case 3:
+				resumeUrl = serverEvent.Data.(*string)
 			case 4:
 				if serverEvent.Data.(bool) {
 					// handle session invalidation
@@ -385,6 +391,12 @@ func main() {
 	var wg sync.WaitGroup
 	writeMutex := new(sync.Mutex)
 
-	
+	wg.Go(func() {
+		ServerManager(ctx, &wg, writeMutex)
+	})
+
+	wg.Wait()
+
+	fmt.Println("Server manager has exited.")
 
 }
