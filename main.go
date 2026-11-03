@@ -273,11 +273,7 @@ func EventListener(ctx context.Context, connection *websocket.Conn, sendChan cha
 
 			case 9:
 				fmt.Println("EventListener: Invalid session received.")
-				// sent when the gateway:
-				//   - could not initialize a session after receiving the Identify payload
-				//   - could not resume previous session after opcode 6 (Resume)
-				//   - gateway has invalidated the active session 
-				//  d will be a boolean indicating whether the session can be resumed or not
+				
 
 			case 7:
 				fmt.Println("EventListener: Reconnect requested.")
@@ -367,6 +363,10 @@ func ServerManager(ctx context.Context) {
 	// start event listener loop
 	// get hello event and set heartbeat interval
 	// 
+
+	for {
+
+	}
 }
 
 
