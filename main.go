@@ -294,7 +294,6 @@ func EventListener(ctx context.Context, connection *websocket.Conn, sendChan cha
 
 			default:
 				fmt.Println("EventListener: Unknown opcode received:", message.Op)
-			
 			}
 		}
 	}
