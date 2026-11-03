@@ -355,6 +355,11 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 
 
 	// create connection
+	connection, err := CreateConnection("wss://gateway.discord.gg/?v=10&encoding=json")
+	if err != nil {
+		fmt.Println("Error creating connection:", err)
+		return
+	}
 	// start event listener loop
 	// get hello event and set heartbeat interval
 	// 
@@ -364,11 +369,11 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 		case serverEvent := <-serverChan:
 			switch serverEvent.Type {
 			case 1:
-				sessionId = serverEvent.Data.(*string)
+				*sessionId = *serverEvent.Data.(*string)
 			case 2:
-				sequence = serverEvent.Data.(*int64)
+				*sequence = *serverEvent.Data.(*int64)
 			case 3:
-				resumeUrl = serverEvent.Data.(*string)
+				*resumeUrl = *serverEvent.Data.(*string) + "?v=10&encoding=json"
 			case 4:
 				if serverEvent.Data.(bool) {
 					// handle session invalidation
@@ -378,6 +383,11 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 			
 			}
 		case <-ctx.Done():
+			close(serverChan)
+			close(sendChan)
+			close(eventHandler)
+			close(heartbeatChan)
+			wg.Done()
 			return
 		}
 
