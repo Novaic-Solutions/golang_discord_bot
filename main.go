@@ -409,8 +409,11 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 			case 3:
 				*resumeUrl = *serverEvent.Data.(*string) + "?v=10&encoding=json"
 			case 4:
+				connection.Close()
+
 				if serverEvent.Data.(bool) {
 					// handle session invalidation
+					
 				} else {
 					// handle unknown error or opcode
 				}
