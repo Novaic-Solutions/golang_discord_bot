@@ -11,7 +11,7 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/Novaic-Solutions/golang_discord_module/data"
+	//"github.com/Novaic-Solutions/golang_discord_module/data"
 	"github.com/Novaic-Solutions/golang_discord_module/events"
 
 	//"math/rand/v2"
@@ -237,7 +237,7 @@ func HeartBeat(ctx context.Context, sequence *int64, heartbeatChan <-chan Heartb
 //     Event listener loop
 //     Listens for incoming events and passes them to the event handler.
 //------------------------------------------------------------------------------------
-func EventListener(ctx context.Context, connection *websocket.Conn, sendChan chan<- OutgoingMessage, serverChan chan<- ServerEvent) {
+func EventListener(ctx context.Context, connection *websocket.Conn, eventHandler chan<- *IncomingEvent, heartbeatChan chan<- HeartbeatEvent, sendChan chan<- OutgoingMessage, serverChan chan<- ServerEvent) {
 	// loop over all incoming events from the WebSocketConnection
 	//    - Switch to check the op codes 
 	//    - Pass dispatch events (opcode 0) to the event handler
@@ -301,7 +301,8 @@ func EventListener(ctx context.Context, connection *websocket.Conn, sendChan cha
 					serverChan <- ServerEvent{Type: 2, Data: readyEvent.Resume_gateway_url}
 					// send sessionid and resume url to the server manager
 				} else {
-					incomingEvents <- message
+					
+					eventHandler <- &IncomingEvent{Payload: message}
 				}
 
 			default:
@@ -392,7 +393,7 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 		HeartBeat(ctx, sequence, heartbeatChan, sendChan)
 	})
 	wg.Go(func() {
-		EventListener(ctx, connection, sendChan, serverChan)
+		EventListener(ctx, connection, eventHandler, heartbeatChan, serverChan)
 	})
 
 	identEvent := CreateIdentifyEvent("<YOUR_BOT_TOKEN>")
