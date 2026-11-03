@@ -23,6 +23,23 @@ import (
 	"time"
 )
 
+const (
+	UnknownError = 4000
+	UnknownOpcode = 4001
+	DecodeError = 4002
+	NotAuthenticated = 4003
+	AuthenticationFailed = 4004
+	AlreadyAuthenticated = 4005
+	InvalidSeq = 4007
+	RateLimited = 4008
+	SessionTimedOut = 4009
+	InvalidShard = 4010
+	ShardingRequired = 4011
+	InvalidApiVersion = 4012
+	InvalidIntents = 4013
+	DisallowedIntents = 4014
+)
+
 // Minimal structures for Gateway communication
 type GatewayPayload struct {
 	Op int             `json:"op"`
@@ -99,18 +116,39 @@ func ResumeConnection(conn *websocket.Conn, resumeUrl string) (error) {
 }
 
 func Resume(conn *websocket.Conn, sessionId string, sequence *int64) (*websocket.Conn, error) {
+	resumePayload := fmt.Sprintf(`{"op":6,"d":{"session_id":"%s","seq":%d}}`, sessionId, *sequence)
+	data := []byte(resumePayload)
+	err := conn.WriteMessage(websocket.TextMessage, data)
+	if err != nil {
+		log.Println("Resume: Error sending resume payload:", err)
+		return nil, err
+	}
+	return conn, nil
+}
 
+//------------------------------------------------------------------------------------
+//     Check error code
+//------------------------------------------------------------------------------------
+func CheckErrorCode(err websocket.CloseError) ServerEvent {
+	switch err.Code {
+	case 4000,4001,4002,4003,4005,4007,4008,4009:
+		return ServerEvent{Type: 4, Data: true}
+	case 4004,4010,4011,4012,4013,4014:
+		return ServerEvent{Type: 4, Data: false}
+	default:
+		return ServerEvent{Type: 4, Data: true}
+	}
 }
 
 //------------------------------------------------------------------------------------
 //     Send Identify payload to the server to authenticate the connection
 //------------------------------------------------------------------------------------
-func SendIdentify(writeMutex *sync.Mutex, connection *websocket.Conn, token string) OutgoingMessage {
+func CreateIdentifyEvent(token string) OutgoingMessage {
 	botToken := fmt.Sprintf("Bot %s", token)
 	properties := events.IdentifyConnection{
 		Os:      "linux",
 		Browser: "disco",
-		Device:  "disco",
+		Device:  "disco",	
 	}
 	intents := 53608447
 	// Construct and send the Identify payload to the server
