@@ -115,7 +115,11 @@ func ResumeConnection(conn *websocket.Conn, resumeUrl string) (error) {
 	return nil
 }
 
-func Resume(conn *websocket.Conn, sessionId string, sequence *int64) (*websocket.Conn, error) {
+func Resume(conn *websocket.Conn, resumeUrl string, sessionId string, sequence *int64) (*websocket.Conn, error) {
+	resErr := ResumeConnection(conn, resumeUrl)
+	if resErr != nil {
+		return nil, resErr
+	}
 	resumePayload := fmt.Sprintf(`{"op":6,"d":{"session_id":"%s","seq":%d}}`, sessionId, *sequence)
 	data := []byte(resumePayload)
 	err := conn.WriteMessage(websocket.TextMessage, data)
@@ -409,13 +413,27 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 			case 3:
 				*resumeUrl = *serverEvent.Data.(*string) + "?v=10&encoding=json"
 			case 4:
-				connection.Close()
-
 				if serverEvent.Data.(bool) {
 					// handle session invalidation
-					
+					conn, err := Resume(connection, *resumeUrl, *sessionId, sequence)
+					if err != nil {
+						fmt.Println("Error resuming connection:", err)
+					} else {
+						connection = conn
+					}
 				} else {
 					// handle unknown error or opcode
+					connection.Close()
+					connection = nil
+					conn, err := CreateConnection("wss://gateway.discord.gg/?v=10&encoding=json")
+					if err != nil {
+						fmt.Println("Error creating connection:", err)
+						return
+					} else {
+						connection = conn
+					}
+					identEvent := CreateIdentifyEvent("<YOUR_BOT_TOKEN>")
+					sendChan <- identEvent
 				}
 			
 			}
