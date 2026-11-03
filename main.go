@@ -129,7 +129,7 @@ func Resume(conn *websocket.Conn, sessionId string, sequence *int64) (*websocket
 //------------------------------------------------------------------------------------
 //     Check error code
 //------------------------------------------------------------------------------------
-func CheckErrorCode(err websocket.CloseError) ServerEvent {
+func CheckErrorCode(err *websocket.CloseError) ServerEvent {
 	switch err.Code {
 	case 4000,4001,4002,4003,4005,4007,4008,4009:
 		return ServerEvent{Type: 4, Data: true}
@@ -233,18 +233,10 @@ func HeartBeat(ctx context.Context, sequence *int64, heartbeatChan <-chan Heartb
 //     Event listener loop
 //     Listens for incoming events and passes them to the event handler.
 //------------------------------------------------------------------------------------
-func EventListener(ctx context.Context, connection *websocket.Conn, sendChan chan<- OutgoingMessage, incomingEvents chan<- *GatewayPayload) {
+func EventListener(ctx context.Context, connection *websocket.Conn, sendChan chan<- OutgoingMessage, incomingEvents chan<- *GatewayPayload, serverChan chan<- ServerEvent) {
 	// loop over all incoming events from the WebSocketConnection
 	//    - Switch to check the op codes 
 	//    - Pass dispatch events (opcode 0) to the event handler
-
-
-	// TODO: Add in checks for handling server events like session invalidation, reconnect requests, etc.
-	//       requires sending an object up to the server itself through its channel if a complete
-	//       reset of the session is required.
-	//       If not, just using the Resume() function should suffice to continue the session.
-	//       Also need to make sure sessionid, resumeurl, sequence
-
 	for {
 		select {
 
@@ -255,10 +247,19 @@ func EventListener(ctx context.Context, connection *websocket.Conn, sendChan cha
 		default:
 			message := new(GatewayPayload)
 
-			err := connection.ReadJSON(&message)
+			_, msg, err := connection.ReadMessage()
 			if err != nil {
-				log.Println("Error reading JSON:", err)
-				time.Sleep(3 * time.Second)
+				if err, ok := err.(*websocket.CloseError); ok {
+					serverChan <- CheckErrorCode(err)
+				}
+				time.Sleep(5 * time.Second)
+				continue
+			}
+
+			err = json.Unmarshal(msg, &message)
+			if err != nil {
+				log.Println("Error unmarshaling JSON:", err)
+				time.Sleep(5 * time.Second)
 				continue
 			}
 
@@ -273,11 +274,11 @@ func EventListener(ctx context.Context, connection *websocket.Conn, sendChan cha
 
 			case 9:
 				fmt.Println("EventListener: Invalid session received.")
-				
+				serverChan <- ServerEvent{Type: 4, Data: false}
 
 			case 7:
 				fmt.Println("EventListener: Reconnect requested.")
-				// reconnect to the gateway and resume session if session id and resume_gateway_url are available
+				serverChan <- ServerEvent{Type: 4, Data: true}
 
 			case 1:
 				fmt.Println("EventListener: Heartbeat request received.")
@@ -286,6 +287,7 @@ func EventListener(ctx context.Context, connection *websocket.Conn, sendChan cha
 			case 0:
 				if *message.T == "READY" {
 					fmt.Println("EventListener: READY event received.")
+					// send sessionid and resume url to the server manager
 				} else {
 					incomingEvents <- message
 				}
@@ -365,6 +367,20 @@ func ServerManager(ctx context.Context) {
 	// 
 
 	for {
+		select {
+		case serverEvent := <-serverChan:
+			switch serverEvent.Type {
+			case 4:
+				if serverEvent.Data.(bool) {
+					// handle session invalidation
+				} else {
+					// handle unknown error or opcode
+				}
+			
+			}
+		case <-ctx.Done():
+			return
+		}
 
 	}
 }
