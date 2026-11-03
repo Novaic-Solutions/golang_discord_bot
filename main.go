@@ -233,7 +233,7 @@ func HeartBeat(ctx context.Context, sequence *int64, heartbeatChan <-chan Heartb
 //     Event listener loop
 //     Listens for incoming events and passes them to the event handler.
 //------------------------------------------------------------------------------------
-func EventListener(ctx context.Context, connection *websocket.Conn, sendChan chan<- OutgoingMessage, incomingEvents chan<- *GatewayPayload, serverChan chan<- ServerEvent) {
+func EventListener(ctx context.Context, connection *websocket.Conn, sendChan chan<- OutgoingMessage, serverChan chan<- ServerEvent) {
 	// loop over all incoming events from the WebSocketConnection
 	//    - Switch to check the op codes 
 	//    - Pass dispatch events (opcode 0) to the event handler
@@ -286,7 +286,15 @@ func EventListener(ctx context.Context, connection *websocket.Conn, sendChan cha
 
 			case 0:
 				if *message.T == "READY" {
+					readyEvent := events.ReadyEvent{}
+					err := json.Unmarshal(*message.D, &readyEvent)
+					if err != nil {
+						log.Println("Error unmarshaling READY event:", err)
+						break
+					}
 					fmt.Println("EventListener: READY event received.")
+					serverChan <- ServerEvent{Type: 1, Data: readyEvent.Session_id}
+					serverChan <- ServerEvent{Type: 2, Data: readyEvent.Resume_gateway_url}
 					// send sessionid and resume url to the server manager
 				} else {
 					incomingEvents <- message
@@ -303,7 +311,16 @@ func EventListener(ctx context.Context, connection *websocket.Conn, sendChan cha
 //     Event handler loop
 //     Processes Dispatch (opcode 0) events received from the event listener.
 //------------------------------------------------------------------------------------
-func EventHandler(ctx context.Context) {
+func EventHandler(ctx context.Context, incomingEvents <-chan IncomingEvent) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case event := <-incomingEvents:
+			// Process incoming events here
+			fmt.Println("EventHandler: Received event:", event)
+		}
+	}
 }
 
 //------------------------------------------------------------------------------------
@@ -360,6 +377,23 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 		fmt.Println("Error creating connection:", err)
 		return
 	}
+
+	wg.Go(func() {
+		SendMessage(ctx, writeMutex, connection, sendChan, serverChan)
+	})
+	wg.Go(func() {
+		EventHandler(ctx, eventHandler)
+	})
+	wg.Go(func() {
+		HeartBeat(ctx, sequence, heartbeatChan, sendChan)
+	})
+	wg.Go(func() {
+		EventListener(ctx, connection, sendChan, serverChan)
+	})
+
+	identEvent := CreateIdentifyEvent("<YOUR_BOT_TOKEN>")
+	sendChan <- identEvent
+
 	// start event listener loop
 	// get hello event and set heartbeat interval
 	// 
