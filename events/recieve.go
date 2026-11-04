@@ -4,7 +4,6 @@ import (
 	"github.com/Novaic-Solutions/golang_discord_module/data"
 )
 
-
 // Opcode constants for Discord Gateway Recieve Events
 
 // Dispatch        -> 0   - Dispatched when an event occurs, used for most events
@@ -14,67 +13,64 @@ import (
 // Hello           -> 10   - Sent by the server to the client to initiate the connection and provide the heartbeat interval
 // Heartbeat ACK   -> 11   - Sent by the server to acknowledge a received heartbeat
 
-
 type HelloEvent struct {
 	Heartbeat_interval int `json:"heartbeat_interval,omitempty"`
 }
 
 type ReadyEvent struct {
-	V *int `json:"v,omitempty"`
-	User *data.User `json:"user,omitempty"`
-	Guilds []data.UnavailableGuild `json:"guilds,omitempty"`
-	Session_id *string `json:"session_id,omitempty"`
-	Resume_gateway_url *string `json:"resume_gateway_url,omitempty"`
-	Shard *[]int `json:"shard,omitempty"`
-	Application *data.Application `json:"application,omitempty"`
+	V                  *int                    `json:"v,omitempty"`
+	User               *data.User              `json:"user,omitempty"`
+	Guilds             []data.UnavailableGuild `json:"guilds,omitempty"`
+	Session_id         *string                 `json:"session_id,omitempty"`
+	Resume_gateway_url *string                 `json:"resume_gateway_url,omitempty"`
+	Shard              *[]int                  `json:"shard,omitempty"`
+	Application        *data.Application       `json:"application,omitempty"`
 }
 
 type ResumedEvent struct {
 	Shard *[]int `json:"shard,omitempty"`
-	
 }
-
 
 // Auto Moderation
-// inner payload (d) is an AutoModerationRule 
+// inner payload (d) is an AutoModerationRule
 
 type AutoModerationActionExecution struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Action *data.AutoModerationAction `json:"action,omitempty"`
-	Rule_id *data.AutoModerationRule `json:"rule_id,omitempty"`
-	Rule_trigger_type *int `json:"rule_trigger_type,omitempty"`
-	User_id *int64 `json:"user_id,omitempty"`
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Message_id *int64 `json:"message_id,omitempty"`
-	Alert_system_message_id *int64 `json:"alert_system_message_id,omitempty"`
-	Content *string `json:"content,omitempty"`
-	Matched_keyword *string `json:"matched_keyword,omitempty"`
-	Matched_content *string `json:"matched_content,omitempty"`
+	Guild_id                *string                    `json:"guild_id,omitempty"`
+	Action                  *data.AutoModerationAction `json:"action,omitempty"`
+	Rule_id                 *data.AutoModerationRule   `json:"rule_id,omitempty"`
+	Rule_trigger_type       *int                       `json:"rule_trigger_type,omitempty"`
+	User_id                 *string                    `json:"user_id,omitempty"`
+	Channel_id              *string                    `json:"channel_id,omitempty"`
+	Message_id              *string                    `json:"message_id,omitempty"`
+	Alert_system_message_id *string                    `json:"alert_system_message_id,omitempty"`
+	Content                 *string                    `json:"content,omitempty"`
+	Matched_keyword         *string                    `json:"matched_keyword,omitempty"`
+	Matched_content         *string                    `json:"matched_content,omitempty"`
 }
 
-// CHANNEL 
+// CHANNEL
 // inner payload (d) is a Channel object
 type ChannelInfo struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Guild_id *string               `json:"guild_id,omitempty"`
 	Channels *[]ChannelInfoChannel `json:"channels,omitempty"`
 }
 
 type ChannelInfoChannel struct {
-	Id *int64 `json:"id,omitempty"`
-	Status *string `json:"status,omitempty"`
-	Voice_start_time *int `json:"voice_start_time,omitempty"` // unix timestamp
+	Id               *string `json:"id,omitempty"`
+	Status           *string `json:"status,omitempty"`
+	Voice_start_time *int    `json:"voice_start_time,omitempty"` // unix timestamp
 }
 
 type VoiceChannelStatusUpdate struct {
-	Id *int64 `json:"id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Status *string `json:"status,omitempty"` // unix timestamp
+	Id       *string `json:"id,omitempty"`
+	Guild_id *string `json:"guild_id,omitempty"`
+	Status   *string `json:"status,omitempty"` // unix timestamp
 }
 
 type VoiceChannelStartTimeUpdate struct {
-	Id *int64 `json:"id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Voice_start_time *int `json:"voice_start_time,omitempty"` // unix timestamp
+	Id               *string `json:"id,omitempty"`
+	Guild_id         *string `json:"guild_id,omitempty"`
+	Voice_start_time *int    `json:"voice_start_time,omitempty"` // unix timestamp
 }
 
 // Thread  Events
@@ -87,34 +83,33 @@ type VoiceChannelStartTimeUpdate struct {
 
 // ThreadListSync  - inner payload (d) is a Thread List Sync object
 type ThreadListSync struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Channel_ids *[]int64 `json:"channel_ids,omitempty"`
-	Threads *[]data.Channel `json:"threads,omitempty"`
-	Members *[]data.ThreadMember `json:"members,omitempty"`
+	Guild_id    *string              `json:"guild_id,omitempty"`
+	Channel_ids *[]string            `json:"channel_ids,omitempty"`
+	Threads     *[]data.Channel      `json:"threads,omitempty"`
+	Members     *[]data.ThreadMember `json:"members,omitempty"`
 }
 
 // ThreadMemberUpdate  - inner payload (d) is a Thread Member object
-//				         Member object has added field, guild_id
+//
+//	Member object has added field, guild_id
 type ThreadMemberUpdate struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Member *data.ThreadMember `json:"member,omitempty"`
+	Guild_id *string            `json:"guild_id,omitempty"`
+	Member   *data.ThreadMember `json:"member,omitempty"`
 }
 
 type ThreadMemberUpdateEvent struct {
-	Id *int64 `json:"id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Member_count *int `json:"member_count,omitempty"`
-	Added_members *[]data.ThreadMember `json:"added_members,omitempty"`
-	Removed_members_ids *[]int64 `json:"removed_members_ids,omitempty"`
+	Id                  *string              `json:"id,omitempty"`
+	Guild_id            *string              `json:"guild_id,omitempty"`
+	Member_count        *int                 `json:"member_count,omitempty"`
+	Added_members       *[]data.ThreadMember `json:"added_members,omitempty"`
+	Removed_members_ids *[]string            `json:"removed_members_ids,omitempty"`
 }
-
 
 type ChannelPinsUpdate struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Channel_id *int64 `json:"channel_id,omitempty"`
+	Guild_id           *string `json:"guild_id,omitempty"`
+	Channel_id         *string `json:"channel_id,omitempty"`
 	Last_pin_timestamp *string `json:"last_pin_timestamp,omitempty"` // unix timestamp
 }
-
 
 // Entitlements
 
@@ -122,20 +117,19 @@ type ChannelPinsUpdate struct {
 // EntitlementUpdate  - inner payload (d) is an Entitlement object
 // EntitlementDelete  - inner payload (d) is an Entitlement object
 
-
 type GuildCreate struct {
-	Joined_at *string `json:"joined_at,omitempty"` // unix timestamp
-	Large *bool `json:"large,omitempty"`
-	Unavailable *bool `json:"unavailable,omitempty"`
-	Member_count *int `json:"member_count,omitempty"`
-	Voice_states *[]data.VoiceState `json:"voice_states,omitempty"`
-	Members *[]data.GuildMember `json:"members,omitempty"`
-	Channels *[]data.Channel `json:"channels,omitempty"`
-	Threads *[]data.Channel `json:"threads,omitempty"`
-	Presences *[]Presence `json:"presences,omitempty"`
-	Stage_instances *[]data.StageInstance `json:"stage_instances,omitempty"`
+	Joined_at              *string                     `json:"joined_at,omitempty"` // unix timestamp
+	Large                  *bool                       `json:"large,omitempty"`
+	Unavailable            *bool                       `json:"unavailable,omitempty"`
+	Member_count           *int                        `json:"member_count,omitempty"`
+	Voice_states           *[]data.VoiceState          `json:"voice_states,omitempty"`
+	Members                *[]data.GuildMember         `json:"members,omitempty"`
+	Channels               *[]data.Channel             `json:"channels,omitempty"`
+	Threads                *[]data.Channel             `json:"threads,omitempty"`
+	Presences              *[]Presence                 `json:"presences,omitempty"`
+	Stage_instances        *[]data.StageInstance       `json:"stage_instances,omitempty"`
 	Guild_scheduled_events *[]data.GuildScheduledEvent `json:"guild_scheduled_events,omitempty"`
-	Soundboard_sounds *[]data.Soundboard `json:"soundboard_sounds,omitempty"`
+	Soundboard_sounds      *[]data.Soundboard          `json:"soundboard_sounds,omitempty"`
 }
 
 // GuildUpdate  - inner payload (d) is a Guild object
@@ -144,89 +138,91 @@ type GuildCreate struct {
 //                Inner payload (d) is an Unavailable Guild object
 
 type GuildAuditLogEntryCreate struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Guild_id *string `json:"guild_id,omitempty"`
 }
 
-// GuildBanAdd 
+// GuildBanAdd
 type GuildBanAdd struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	User *data.User `json:"user,omitempty"`
+	Guild_id *string    `json:"guild_id,omitempty"`
+	User     *data.User `json:"user,omitempty"`
 }
 
 type GuildBanRemove struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	User *data.User `json:"user,omitempty"`
+	Guild_id *string    `json:"guild_id,omitempty"`
+	User     *data.User `json:"user,omitempty"`
 }
 
 type GuildEmojisUpdate struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Emojis *[]data.Emoji `json:"emojis,omitempty"`
+	Guild_id *string       `json:"guild_id,omitempty"`
+	Emojis   *[]data.Emoji `json:"emojis,omitempty"`
 }
 
 type GuildStickersUpdate struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Guild_id *string         `json:"guild_id,omitempty"`
 	Stickers *[]data.Sticker `json:"stickers,omitempty"`
 }
 
 type GuildIntegrationsUpdate struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Guild_id *string `json:"guild_id,omitempty"`
 }
 
 // GuildMemberAdd  - inner payload (d) is a GuildMember object plus the guild_id
 type GuildMemberAdd struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Guild_id *string `json:"guild_id,omitempty"`
 }
 
 // GuildMemberRemove - inner payload (d) is a User object plus the guild_id
-//                     Sent when the user is removed from a guild
+//
+//	Sent when the user is removed from a guild
 type GuildMemberRemove struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	User *data.User `json:"user,omitempty"`
+	Guild_id *string    `json:"guild_id,omitempty"`
+	User     *data.User `json:"user,omitempty"`
 }
 
 // GuildMemberUpdate - inner payload (d) is a GuildMember object plus the guild_id
-//                     Sent when a guild member is updated. or the user object of 
-//                     a guild member changes.
+//
+//	Sent when a guild member is updated. or the user object of
+//	a guild member changes.
 type GuildMemberUpdate struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Roles *[]int64 `json:"roles,omitempty"`
-	User *data.User `json:"user,omitempty"`
-	Nick *string `json:"nick,omitempty"`
-	Avatar *string `json:"avatar,omitempty"`
-	Banner *string `json:"banner,omitempty"`
-	Joined_at *string `json:"joined_at,omitempty"` // unix timestamp
-	Premium_since *string `json:"premium_since,omitempty"` // unix timestamp
-	Deaf *bool `json:"deaf,omitempty"`
-	Mute *bool `json:"mute,omitempty"`
-	Pending *bool `json:"pending,omitempty"`
-	Communication_disabled_until *string `json:"communication_disabled_until,omitempty"` // unix timestamp
-	Avatar_decoration *data.AvatarDecoration `json:"avatar_decoration,omitempty"`
-	Collectibles *[]data.Collectible `json:"collectibles,omitempty"`
+	Guild_id                     *string                `json:"guild_id,omitempty"`
+	Roles                        *[]string              `json:"roles,omitempty"`
+	User                         *data.User             `json:"user,omitempty"`
+	Nick                         *string                `json:"nick,omitempty"`
+	Avatar                       *string                `json:"avatar,omitempty"`
+	Banner                       *string                `json:"banner,omitempty"`
+	Joined_at                    *string                `json:"joined_at,omitempty"`     // unix timestamp
+	Premium_since                *string                `json:"premium_since,omitempty"` // unix timestamp
+	Deaf                         *bool                  `json:"deaf,omitempty"`
+	Mute                         *bool                  `json:"mute,omitempty"`
+	Pending                      *bool                  `json:"pending,omitempty"`
+	Communication_disabled_until *string                `json:"communication_disabled_until,omitempty"` // unix timestamp
+	Avatar_decoration            *data.AvatarDecoration `json:"avatar_decoration,omitempty"`
+	Collectibles                 *[]data.Collectible    `json:"collectibles,omitempty"`
 }
 
 type GuildMemberChunk struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Members *[]data.GuildMember `json:"members,omitempty"`
-	Chunk_index *int `json:"chunk_index,omitempty"`
-	Chunk_count *int `json:"chunk_count,omitempty"`
-	Not_found *[]int64 `json:"not_found,omitempty"`
-	Presences *[]Presence `json:"presences,omitempty"`
-	Nonce *string `json:"nonce,omitempty"`
+	Guild_id    *string             `json:"guild_id,omitempty"`
+	Members     *[]data.GuildMember `json:"members,omitempty"`
+	Chunk_index *int                `json:"chunk_index,omitempty"`
+	Chunk_count *int                `json:"chunk_count,omitempty"`
+	Not_found   *[]string           `json:"not_found,omitempty"`
+	Presences   *[]Presence         `json:"presences,omitempty"`
+	Nonce       *string             `json:"nonce,omitempty"`
 }
 
 type GuildRoleCreate struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Role *data.Role `json:"role,omitempty"`
+	Guild_id *string    `json:"guild_id,omitempty"`
+	Role     *data.Role `json:"role,omitempty"`
 }
 
 type GuildRoleUpdate struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Role *data.Role `json:"role,omitempty"`
+	Guild_id *string    `json:"guild_id,omitempty"`
+	Role     *data.Role `json:"role,omitempty"`
 }
 
 type GuildRoleDelete struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Role_id *int64 `json:"role_id,omitempty"`
+	Guild_id *string `json:"guild_id,omitempty"`
+	Role_id  *string `json:"role_id,omitempty"`
 }
 
 // GuildScheduledEventCreate - inner payload (d) is a GuildScheduledEvent object
@@ -234,47 +230,48 @@ type GuildRoleDelete struct {
 // GuildScheduledEventDelete - inner payload (d) is a GuildScheduledEvent object
 
 type GuildScheduledEventUserAdd struct {
-	Guild_scheduled_event_id *int64 `json:"guild_scheduled_event_id,omitempty"`
-	User_id *int64 `json:"user_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Guild_scheduled_event_id *string `json:"guild_scheduled_event_id,omitempty"`
+	User_id                  *string `json:"user_id,omitempty"`
+	Guild_id                 *string `json:"guild_id,omitempty"`
 }
 
 type GuildScheduledEventUserRemove struct {
-	Guild_scheduled_event_id *int64 `json:"guild_scheduled_event_id,omitempty"`
-	User_id *int64 `json:"user_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Guild_scheduled_event_id *string `json:"guild_scheduled_event_id,omitempty"`
+	User_id                  *string `json:"user_id,omitempty"`
+	Guild_id                 *string `json:"guild_id,omitempty"`
 }
 
 // GuildSoundboardSoundCreate - inner payload (d) is a SoundboardSound object
 // GuildSoundboardSoundUpdate - inner payload (d) is a SoundboardSound object
 
 type GuildSoundboardSoundDelete struct {
-	Sound_id *int64 `json:"sound_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Sound_id *string `json:"sound_id,omitempty"`
+	Guild_id *string `json:"guild_id,omitempty"`
 }
 
 type GuildSoundboardSoundUpdate struct {
 	Soundboard_sounds *data.Soundboard `json:"soundboard_sounds,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Guild_id          *string          `json:"guild_id,omitempty"`
 }
 
 // SoundboardSounds - Sent in response to a request for the list of soundboard sounds in a guild
 type SoundboardSounds struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Guild_id          *string            `json:"guild_id,omitempty"`
 	Soundboard_sounds *[]data.Soundboard `json:"soundboard_sounds,omitempty"`
 }
 
-
-// IntegrationCreate - inner payload (d) is an Integration object with user omitted 
-//                     and guild_id added
-// IntegrationUpdate - inner payload (d) is an Integration object with user omitted 
-//                     and guild_id added
+// IntegrationCreate - inner payload (d) is an Integration object with user omitted
+//
+//	and guild_id added
+//
+// IntegrationUpdate - inner payload (d) is an Integration object with user omitted
+//
+//	and guild_id added
 type IntegrationDelete struct {
-	Id *int64 `json:"id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Application_id *int64 `json:"application_id,omitempty"`
+	Id             *string `json:"id,omitempty"`
+	Guild_id       *string `json:"guild_id,omitempty"`
+	Application_id *string `json:"application_id,omitempty"`
 }
-
 
 //-------------------------------------------------------
 //                     Invites
@@ -282,26 +279,26 @@ type IntegrationDelete struct {
 //-------------------------------------------------------
 
 type InviteCreate struct {
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Code *string `json:"code,omitempty"`
-	Create_at *string `json:"create_at,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Inviter *data.User `json:"inviter,omitempty"`
-	Max_age *int `json:"max_age,omitempty"`
-	Max_uses *int `json:"max_uses,omitempty"`
-	Target_type *int `json:"target_type,omitempty"`
-	Target_user *data.User `json:"target_user,omitempty"`
+	Channel_id         *string           `json:"channel_id,omitempty"`
+	Code               *string           `json:"code,omitempty"`
+	Create_at          *string           `json:"create_at,omitempty"`
+	Guild_id           *string           `json:"guild_id,omitempty"`
+	Inviter            *data.User        `json:"inviter,omitempty"`
+	Max_age            *int              `json:"max_age,omitempty"`
+	Max_uses           *int              `json:"max_uses,omitempty"`
+	Target_type        *int              `json:"target_type,omitempty"`
+	Target_user        *data.User        `json:"target_user,omitempty"`
 	Target_application *data.Application `json:"target_application,omitempty"`
-	Temporary *bool `json:"temporary,omitempty"`
-	Uses *int `json:"uses,omitempty"`
-	Expires_at *string `json:"expires_at,omitempty"`
-	Role_ids *[]int64 `json:"role_ids,omitempty"`
+	Temporary          *bool             `json:"temporary,omitempty"`
+	Uses               *int              `json:"uses,omitempty"`
+	Expires_at         *string           `json:"expires_at,omitempty"`
+	Role_ids           *[]string         `json:"role_ids,omitempty"`
 }
 
 type InviteDelete struct {
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Code *string `json:"code,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Channel_id *string `json:"channel_id,omitempty"`
+	Code       *string `json:"code,omitempty"`
+	Guild_id   *string `json:"guild_id,omitempty"`
 }
 
 //-------------------------------------------------------
@@ -310,150 +307,149 @@ type InviteDelete struct {
 
 // MessageCreate - inner payload (d) is a Message object with these added fields
 type MessageCreate struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Member *data.GuildMember `json:"member,omitempty"`
-	Mentions *[]data.User `json:"mentions,omitempty"`
-	Channel_type *int `json:"channel_type,omitempty"`
+	Guild_id     *string           `json:"guild_id,omitempty"`
+	Member       *data.GuildMember `json:"member,omitempty"`
+	Mentions     *[]data.User      `json:"mentions,omitempty"`
+	Channel_type *int              `json:"channel_type,omitempty"`
 }
 
 // MessageUpdate - Inner payload is the same as MessageCreate
 
 // MessageDelete - Sent when a message is deleted
 type MessageDelete struct {
-	Id *int64 `json:"id,omitempty"`
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Id         *string `json:"id,omitempty"`
+	Channel_id *string `json:"channel_id,omitempty"`
+	Guild_id   *string `json:"guild_id,omitempty"`
 }
 
 type MessageDeleteBulk struct {
-	Ids *[]int64 `json:"ids,omitempty"`
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Ids        *[]string `json:"ids,omitempty"`
+	Channel_id *string   `json:"channel_id,omitempty"`
+	Guild_id   *string   `json:"guild_id,omitempty"`
 }
 
 // MessageReactionAdd - Sent when a reaction is added to a message
 type MessageReactionAdd struct {
-	User_id *int64 `json:"user_id,omitempty"`
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Message_id *int64 `json:"message_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Member *data.GuildMember `json:"member,omitempty"`
-	Emoji *data.Emoji `json:"emoji,omitempty"`
-	Message_author_id *int64 `json:"message_author_id,omitempty"`
-	Burst *bool `json:"burst,omitempty"`
-	Burst_colors *[]string `json:"burst_colors,omitempty"`
-	Type *int `json:"type,omitempty"`
+	User_id           *string           `json:"user_id,omitempty"`
+	Channel_id        *string           `json:"channel_id,omitempty"`
+	Message_id        *string           `json:"message_id,omitempty"`
+	Guild_id          *string           `json:"guild_id,omitempty"`
+	Member            *data.GuildMember `json:"member,omitempty"`
+	Emoji             *data.Emoji       `json:"emoji,omitempty"`
+	Message_author_id *string           `json:"message_author_id,omitempty"`
+	Burst             *bool             `json:"burst,omitempty"`
+	Burst_colors      *[]string         `json:"burst_colors,omitempty"`
+	Type              *int              `json:"type,omitempty"`
 }
 
 type MessageReactionRemove struct {
-	User_id *int64 `json:"user_id,omitempty"`
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Message_id *int64 `json:"message_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Emoji *data.Emoji `json:"emoji,omitempty"`
-	Burst *bool `json:"burst,omitempty"`
-	Type *int `json:"type,omitempty"`
+	User_id    *string     `json:"user_id,omitempty"`
+	Channel_id *string     `json:"channel_id,omitempty"`
+	Message_id *string     `json:"message_id,omitempty"`
+	Guild_id   *string     `json:"guild_id,omitempty"`
+	Emoji      *data.Emoji `json:"emoji,omitempty"`
+	Burst      *bool       `json:"burst,omitempty"`
+	Type       *int        `json:"type,omitempty"`
 }
 
 type MessageReactionRemoveAll struct {
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Message_id *int64 `json:"message_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Channel_id *string `json:"channel_id,omitempty"`
+	Message_id *string `json:"message_id,omitempty"`
+	Guild_id   *string `json:"guild_id,omitempty"`
 }
 
 type MessageReactionRemoveEmoji struct {
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Message_id *int64 `json:"message_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Emoji *data.Emoji `json:"emoji,omitempty"`
+	Channel_id *string     `json:"channel_id,omitempty"`
+	Message_id *string     `json:"message_id,omitempty"`
+	Guild_id   *string     `json:"guild_id,omitempty"`
+	Emoji      *data.Emoji `json:"emoji,omitempty"`
 }
-
 
 //------------------------------------------------------------
 //                          Presence
-// Users presence is their current state on a guild. 
+// Users presence is their current state on a guild.
 //------------------------------------------------------------
 
 type Presence struct {
-	User *data.User `json:"user,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Status *string `json:"status,omitempty"`
-	Activities *[]Activity `json:"activities,omitempty"`
+	User          *data.User    `json:"user,omitempty"`
+	Guild_id      *string       `json:"guild_id,omitempty"`
+	Status        *string       `json:"status,omitempty"`
+	Activities    *[]Activity   `json:"activities,omitempty"`
 	Client_status *ClientStatus `json:"client_status,omitempty"`
 }
 
 type PresenceUpdate struct {
-	User *data.User `json:"user,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Status *string `json:"status,omitempty"`
-	Activities *[]Activity `json:"activities,omitempty"`
+	User          *data.User    `json:"user,omitempty"`
+	Guild_id      *string       `json:"guild_id,omitempty"`
+	Status        *string       `json:"status,omitempty"`
+	Activities    *[]Activity   `json:"activities,omitempty"`
 	Client_status *ClientStatus `json:"client_status,omitempty"`
 }
 
 type ClientStatus struct {
 	Desktop *string `json:"desktop,omitempty"`
-	Mobile *string `json:"mobile,omitempty"`
-	Web *string `json:"web,omitempty"`
-	Vr *string `json:"vr,omitempty"`
+	Mobile  *string `json:"mobile,omitempty"`
+	Web     *string `json:"web,omitempty"`
+	Vr      *string `json:"vr,omitempty"`
 }
 
 type ActivityTimestamp struct {
-	Start *int64 `json:"start,omitempty"` // unix timestamp
-	End *int64 `json:"end,omitempty"` // unix timestamp
+	Start *string `json:"start,omitempty"` // unix timestamp
+	End   *string `json:"end,omitempty"`   // unix timestamp
 }
 
 type Activity struct {
-	Name *string `json:"name,omitempty"`
-	Type *int `json:"type,omitempty"`
-	Url *string `json:"url,omitempty"`
-	Created_at *int64 `json:"created_at,omitempty"` // unix timestamp
-	Timestamps *ActivityTimestamp `json:"timestamps,omitempty"`
-	Application_id *int64 `json:"application_id,omitempty"`
-	Status_display_type *int `json:"status_display_type,omitempty"`
-	Details *string `json:"details,omitempty"`
-	Details_url *string `json:"details_url,omitempty"`
-	State *string `json:"state,omitempty"`
-	Emoji *data.Emoji `json:"emoji,omitempty"`
-	Party *ActivityParty `json:"party,omitempty"`
-	Assets *ActivityAsset `json:"assets,omitempty"`
-	Secrets *ActivitySecrets `json:"secrets,omitempty"`
-	Instance *bool `json:"instance,omitempty"`
-	Flags *int `json:"flags,omitempty"`
-	Buttons *[]ActivityButton `json:"buttons,omitempty"`
+	Name                *string            `json:"name,omitempty"`
+	Type                *int               `json:"type,omitempty"`
+	Url                 *string            `json:"url,omitempty"`
+	Created_at          *string            `json:"created_at,omitempty"` // unix timestamp
+	Timestamps          *ActivityTimestamp `json:"timestamps,omitempty"`
+	Application_id      *string            `json:"application_id,omitempty"`
+	Status_display_type *int               `json:"status_display_type,omitempty"`
+	Details             *string            `json:"details,omitempty"`
+	Details_url         *string            `json:"details_url,omitempty"`
+	State               *string            `json:"state,omitempty"`
+	Emoji               *data.Emoji        `json:"emoji,omitempty"`
+	Party               *ActivityParty     `json:"party,omitempty"`
+	Assets              *ActivityAsset     `json:"assets,omitempty"`
+	Secrets             *ActivitySecrets   `json:"secrets,omitempty"`
+	Instance            *bool              `json:"instance,omitempty"`
+	Flags               *int               `json:"flags,omitempty"`
+	Buttons             *[]ActivityButton  `json:"buttons,omitempty"`
 }
 
 type ActivityButton struct {
 	Label *string `json:"label,omitempty"`
-	Url *string `json:"url,omitempty"`
+	Url   *string `json:"url,omitempty"`
 }
 
 type ActivityParty struct {
-	Id *string `json:"id,omitempty"`
-	Size *[]int `json:"size,omitempty"`
+	Id   *string `json:"id,omitempty"`
+	Size *[]int  `json:"size,omitempty"`
 }
 
 type ActivitySecrets struct {
-	Join *string `json:"join,omitempty"`
+	Join     *string `json:"join,omitempty"`
 	Spectate *string `json:"spectate,omitempty"`
-	Match *string `json:"match,omitempty"`
+	Match    *string `json:"match,omitempty"`
 }
 
 type ActivityAsset struct {
-	Large_image *string `json:"large_image,omitempty"`
-	Large_text *string `json:"large_text,omitempty"`
-	Large_url *string `json:"large_url,omitempty"`
-	Small_image *string `json:"small_image,omitempty"`
-	Small_text *string `json:"small_text,omitempty"`
-	Small_url *string `json:"small_url,omitempty"`
+	Large_image        *string `json:"large_image,omitempty"`
+	Large_text         *string `json:"large_text,omitempty"`
+	Large_url          *string `json:"large_url,omitempty"`
+	Small_image        *string `json:"small_image,omitempty"`
+	Small_text         *string `json:"small_text,omitempty"`
+	Small_url          *string `json:"small_url,omitempty"`
 	Invite_cover_image *string `json:"invite_cover_image,omitempty"`
 }
 
 type TypingStart struct {
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	User_id *int64 `json:"user_id,omitempty"`
-	Timestamp *int64 `json:"timestamp,omitempty"`
-	Member *data.GuildMember `json:"member,omitempty"`
+	Channel_id *string           `json:"channel_id,omitempty"`
+	Guild_id   *string           `json:"guild_id,omitempty"`
+	User_id    *string           `json:"user_id,omitempty"`
+	Timestamp  *string           `json:"timestamp,omitempty"`
+	Member     *data.GuildMember `json:"member,omitempty"`
 }
 
 //------------------------------------------------------------
@@ -461,30 +457,32 @@ type TypingStart struct {
 //------------------------------------------------------------
 
 type VoiceChannelEffectSend struct {
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	User_id *int64 `json:"user_id,omitempty"`
-	Emoji *data.Emoji `json:"emoji,omitempty"`
-	Animation_type *int `json:"animation_type,omitempty"`
-	Animation_id *int `json:"animation_id,omitempty"`
-	Sound_id *int64 `json:"sound_id,omitempty"`
-	Sounds_volume *float64 `json:"sounds_volume,omitempty"`
+	Channel_id     *string     `json:"channel_id,omitempty"`
+	Guild_id       *string     `json:"guild_id,omitempty"`
+	User_id        *string     `json:"user_id,omitempty"`
+	Emoji          *data.Emoji `json:"emoji,omitempty"`
+	Animation_type *int        `json:"animation_type,omitempty"`
+	Animation_id   *int        `json:"animation_id,omitempty"`
+	Sound_id       *string     `json:"sound_id,omitempty"`
+	Sounds_volume  *float64    `json:"sounds_volume,omitempty"`
 }
 
 // VoiceStateUpdate - Inner payload is a voice state object
 
 type VoiceServerUpdate struct {
-	Token *string `json:"token,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
+	Token    *string `json:"token,omitempty"`
+	Guild_id *string `json:"guild_id,omitempty"`
 	Endpoint *string `json:"endpoint,omitempty"`
 }
 
-//------------------------------------------------------------
-//                      Webhooks
-//------------------------------------------------------------
+// ------------------------------------------------------------
+//
+//	Webhooks
+//
+// ------------------------------------------------------------
 type WebhookUpdate struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Channel_id *int64 `json:"channel_id,omitempty"`
+	Guild_id   *string `json:"guild_id,omitempty"`
+	Channel_id *string `json:"channel_id,omitempty"`
 }
 
 //------------------------------------------------------------
@@ -492,7 +490,7 @@ type WebhookUpdate struct {
 //------------------------------------------------------------
 
 // InteractionCreate - Inner payload is an interaction object
-//                     Sent when a user uses an application command 
+//                     Sent when a user uses an application command
 //                     or interacts with a message component.
 
 //------------------------------------------------------------
@@ -507,7 +505,6 @@ type WebhookUpdate struct {
 
 // StageInstanceDelete - Inner payload is a stage instance object
 //                     Sent when a stage instance is deleted.
-
 
 //------------------------------------------------------------
 //                      Subscriptions
@@ -528,19 +525,19 @@ type WebhookUpdate struct {
 //------------------------------------------------------------
 
 type MessagePollVoteAdd struct {
-	User_id *int64 `json:"user_id,omitempty"`
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Message_id *int64 `json:"message_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Answer_id *int64 `json:"answer_id,omitempty"`
+	User_id    *string `json:"user_id,omitempty"`
+	Channel_id *string `json:"channel_id,omitempty"`
+	Message_id *string `json:"message_id,omitempty"`
+	Guild_id   *string `json:"guild_id,omitempty"`
+	Answer_id  *string `json:"answer_id,omitempty"`
 }
 
 type MessagePollVoteRemove struct {
-	User_id *int64 `json:"user_id,omitempty"`
-	Channel_id *int64 `json:"channel_id,omitempty"`
-	Message_id *int64 `json:"message_id,omitempty"`
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Answer_id *int64 `json:"answer_id,omitempty"`
+	User_id    *string `json:"user_id,omitempty"`
+	Channel_id *string `json:"channel_id,omitempty"`
+	Message_id *string `json:"message_id,omitempty"`
+	Guild_id   *string `json:"guild_id,omitempty"`
+	Answer_id  *string `json:"answer_id,omitempty"`
 }
 
 //------------------------------------------------------------
@@ -548,12 +545,12 @@ type MessagePollVoteRemove struct {
 //------------------------------------------------------------
 
 type RateLimited struct {
-	Opcode int `json:"opcode,omitempty"`
-	Retry_after float64 `json:"retry_after,omitempty"`
-	Meta RateLimitMetadata `json:"meta,omitempty"`
+	Opcode      int               `json:"opcode,omitempty"`
+	Retry_after float64           `json:"retry_after,omitempty"`
+	Meta        RateLimitMetadata `json:"meta,omitempty"`
 }
 
 type RateLimitMetadata struct {
-	Guild_id *int64 `json:"guild_id,omitempty"`
-	Nonce *string `json:"nonce,omitempty"`
+	Guild_id *string `json:"guild_id,omitempty"`
+	Nonce    *string `json:"nonce,omitempty"`
 }

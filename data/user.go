@@ -1,7 +1,7 @@
 package data
 
 type User struct {
-	Id int64 `json:"id"`
+	Id string `json:"id"`
 	Username string `json:"username"`
 	Discriminator string `json:"discriminator"`
 	Global_name *string `json:"global_name,omitempty"`
@@ -23,7 +23,7 @@ type User struct {
 }
 
 type PartialUser struct {
-	Id int64 `json:"id"`
+	Id string `json:"id"`
 	Username string `json:"username"`
 	Discriminator string `json:"discriminator"`
 	Avatar *string `json:"avatar,omitempty"`
@@ -32,7 +32,7 @@ type PartialUser struct {
 }
 
 type PrimaryGuild struct {
-	Identity_guild_id int64 `json:"identity_guild_id"`
+	Identity_guild_id string `json:"identity_guild_id"`
 	Identity_enabled bool `json:"identity_enabled"`
 	Tag *string `json:"tag,omitempty"`
 	Badge *string `json:"badge,omitempty"`
@@ -40,7 +40,7 @@ type PrimaryGuild struct {
 
 type AvatarDecoration struct {
 	Asset string `json:"asset"`
-	Sku_id int64 `json:"sku_id"`
+	Sku_id string `json:"sku_id"`
 }
 
 type Collectible struct {
@@ -48,7 +48,7 @@ type Collectible struct {
 }
 
 type Nameplate struct {
-	Sku_id int64 `json:"sku_id"`
+	Sku_id string `json:"sku_id"`
 	Asset string `json:"asset"`
 	Label string `json:"label"`
 	Pallette string `json:"pallette"`
