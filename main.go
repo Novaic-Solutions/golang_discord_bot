@@ -105,28 +105,26 @@ func CreateConnection(url string) (*websocket.Conn, error) {
 //------------------------------------------------------------------------------------
 //     Resume the connection
 //------------------------------------------------------------------------------------
-func ResumeConnection(conn *websocket.Conn, resumeUrl string) (error) {
-	conn.Close()
-	conn, _, err := websocket.DefaultDialer.Dial(resumeUrl, nil)
-	if err != nil {
-		log.Println("ResumeConnection: Error creating new connection:", err)
-		return err
-	}
-	return nil
-}
-
 func Resume(conn *websocket.Conn, resumeUrl string, sessionId string, sequence *int) (*websocket.Conn, error) {
+	conn.Close()
+	conn = nil
 	fmt.Println("Resume: Attempting to resume connection...")
-	resErr := ResumeConnection(conn, resumeUrl)
-	if resErr != nil {
-		return nil, resErr
+
+	newConnection, _, err := websocket.DefaultDialer.Dial(resumeUrl, nil)
+	if err != nil {
+		log.Println("Resume: Error creating new connection:", err)
+		return nil, err
 	}
+
+	conn = newConnection
+
 	resumePayload := fmt.Sprintf(`{"op":6,"d":{"session_id":"%s","seq":%d}}`, sessionId, *sequence)
 	data := []byte(resumePayload)
-	err := conn.WriteMessage(websocket.TextMessage, data)
-	if err != nil {
-		log.Println("Resume: Error sending resume payload:", err)
-		return nil, err
+	sendErr := conn.WriteMessage(websocket.TextMessage, data)
+	
+	if sendErr != nil {
+		log.Println("Resume: Error sending resume payload:", sendErr)
+		return nil, sendErr
 	}
 	return conn, nil
 }
@@ -135,6 +133,7 @@ func Resume(conn *websocket.Conn, resumeUrl string, sessionId string, sequence *
 //     Check error code
 //------------------------------------------------------------------------------------
 func CheckErrorCode(err *websocket.CloseError) ServerEvent {
+	fmt.Println("CheckErrorCode: Received close error with code:", err.Code)
 	switch err.Code {
 	case 4000,4001,4002,4003,4005,4007,4008,4009:
 		return ServerEvent{Type: 4, Data: true}
@@ -328,7 +327,6 @@ func EventListener(ctx context.Context, connection *websocket.Conn, eventHandler
 
 			case 1:
 				fmt.Println("EventListener: Heartbeat request received.")
-				// send heartbeat
 				heartbeatChan <- HeartbeatEvent{Type: 1}
 
 			case 0:
@@ -345,7 +343,7 @@ func EventListener(ctx context.Context, connection *websocket.Conn, eventHandler
 					fmt.Println("EventListener: Sending session ID and resume URL to server manager.")
 					serverChan <- ServerEvent{Type: 1, Data: readyEvent.Session_id}
 					serverChan <- ServerEvent{Type: 3, Data: readyEvent.Resume_gateway_url}
-					// send sessionid and resume url to the server manager
+
 				} else {
 					fmt.Println("EventListener: Dispatch event received:", *message.T)
 					eventHandler <- IncomingEvent{Type: *message.T, Data: message}
@@ -459,10 +457,9 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 		HeartBeat(ctx, sequence, heartbeatChan, sendChan)
 	})
 	fmt.Println("ServerManager: Heartbeat goroutine started.")
-	
 
 	fmt.Println("ServerManager: Sending identify event...")
-	identEvent := CreateIdentifyEvent("<YOUR_BOT_TOKEN>")
+	identEvent := CreateIdentifyEvent("<BOT_TOKEN>")
 	sendChan <- identEvent
 
 	fmt.Println("ServerManager: Identify event sent.")
@@ -484,7 +481,6 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 			case 4:
 				fmt.Println("ServerManager: Session invalidation received.")
 				if serverEvent.Data.(bool) {
-					// handle session invalidation
 					conn, err := Resume(connection, *resumeUrl, *sessionId, sequence)
 					if err != nil {
 						fmt.Println("Error resuming connection:", err)
@@ -492,7 +488,6 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 						connection = conn
 					}
 				} else {
-					// handle unknown error or opcode
 					connection.Close()
 					connection = nil
 					conn, err := CreateConnection("wss://gateway.discord.gg/?v=10&encoding=json")
@@ -502,7 +497,7 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 					} else {
 						connection = conn
 					}
-					identEvent := CreateIdentifyEvent("<YOUR_BOT_TOKEN>")
+					identEvent := CreateIdentifyEvent("<BOT_TOKEN>")
 					sendChan <- identEvent
 				}
 			default:
