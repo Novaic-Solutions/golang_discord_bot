@@ -49,6 +49,8 @@ type GatewayPayload struct {
 }
 
 //---------------
+// set Type to
+// cancel to stop loop
 type OutgoingMessage struct {
 	Type string
 	Data  []byte
@@ -57,6 +59,13 @@ type OutgoingMessage struct {
 //---------------
 type IncomingEvent struct {
 	Type string
+	Data any
+}
+
+//---------------
+// type 1 -> stop looping
+type ListenerEvent struct {
+	Type int
 	Data any
 }
 
@@ -70,6 +79,7 @@ type HelloEvent struct {
 // type 2 -> heartbeat ack
 // type 3 -> reset
 // type 4 -> set interval
+// type 5 -> stop
 type HeartbeatEvent struct {
 	Type int
 	Interval int
@@ -105,9 +115,7 @@ func CreateConnection(url string) (*websocket.Conn, error) {
 //------------------------------------------------------------------------------------
 //     Resume the connection
 //------------------------------------------------------------------------------------
-func Resume(conn *websocket.Conn, resumeUrl string, sessionId string, sequence *int) (*websocket.Conn, error) {
-	conn.Close()
-	conn = nil
+func Resume(resumeUrl string, sessionId string, sequence *int) (*websocket.Conn, error) {
 	fmt.Println("Resume: Attempting to resume connection...")
 
 	newConnection, _, err := websocket.DefaultDialer.Dial(resumeUrl, nil)
@@ -193,69 +201,69 @@ func HeartBeat(ctx context.Context, sequence *int, heartbeatChan <-chan Heartbea
 			fmt.Println("HeartBeat: Context cancelled, stopping heartbeat loop.")
 			return
 
-		default:
-		select {
-			case event := <-heartbeatChan:
-				fmt.Println("HeartBeat: Received heartbeat event. event:", event)
-				switch event.Type {
-				case 1:
-					if *sequence == 0 {
-						fmt.Println("HeartBeat: Sequence is nil, sending heartbeat with null sequence.")
-						beatEvent := `{"op":1,"d":null}`
-						data := []byte(beatEvent)
-						sendChan <- OutgoingMessage{
-							Type: "Heartbeat",
-							Data: data,
-						}
-					} else {
-						beatEvent := fmt.Sprintf(`{"op":1,"d":%d}`, *sequence)
-						data := []byte(beatEvent)
-						fmt.Println("HeartBeat: Sending heartbeat with sequence:", *sequence)
-						// ---- Send heartbeat message to the gateway ----
-						sendChan <- OutgoingMessage{
-							Type: "Heartbeat",
-							Data: data,
-						}
+		case event := <-heartbeatChan:
+			fmt.Println("HeartBeat: Received heartbeat event. event:", event)
+			switch event.Type {
+			case 1:
+				if *sequence == 0 {
+					fmt.Println("HeartBeat: Sequence is nil, sending heartbeat with null sequence.")
+					beatEvent := `{"op":1,"d":null}`
+					data := []byte(beatEvent)
+					sendChan <- OutgoingMessage{
+						Type: "Heartbeat",
+						Data: data,
 					}
-				case 2:
-					fmt.Println("HeartBeat: Heartbeat ACK received.")
-					heartbeatAck = true
-				case 3:
-					fmt.Println("HeartBeat: Reset received.")
-					lastInerval = time.Time{}
-					nextInterval = time.Time{}
-					heartbeatAck = false
-				case 4:
-					fmt.Println("HeartBeat: Set interval received.")
-					lastInerval = time.Now()
-					heartbeatInterval = event.Interval
-					nextInterval = lastInerval.Add(time.Duration(heartbeatInterval) * time.Millisecond)
-				default:
-					time.Sleep(10*time.Millisecond)
-					continue
-				}
-
-			default:
-				if !lastInerval.IsZero() && time.Now().After(nextInterval) {
-					if !heartbeatAck {
-						fmt.Println("HeartBeat: Heartbeat not acknowledged, resending...")
-					}
-					fmt.Println("HeartBeat: Sending heartbeat...")
+				} else {
 					beatEvent := fmt.Sprintf(`{"op":1,"d":%d}`, *sequence)
 					data := []byte(beatEvent)
+					fmt.Println("HeartBeat: Sending heartbeat with sequence:", *sequence)
 					// ---- Send heartbeat message to the gateway ----
 					sendChan <- OutgoingMessage{
 						Type: "Heartbeat",
 						Data: data,
 					}
-					fmt.Println("HeartBeat: Heartbeat sent.")
-					lastInerval = time.Now()
-					nextInterval = lastInerval.Add(time.Duration(heartbeatInterval) * time.Millisecond)
-					heartbeatAck = false
-				} else {
-					time.Sleep(10 * time.Millisecond)
-					continue
 				}
+			case 2:
+				fmt.Println("HeartBeat: Heartbeat ACK received.")
+				heartbeatAck = true
+			case 3:
+				fmt.Println("HeartBeat: Reset received.")
+				lastInerval = time.Time{}
+				nextInterval = time.Time{}
+				heartbeatAck = false
+			case 4:
+				fmt.Println("HeartBeat: Set interval received.")
+				lastInerval = time.Now()
+				heartbeatInterval = event.Interval
+				nextInterval = lastInerval.Add(time.Duration(heartbeatInterval) * time.Millisecond)
+			case 5:
+				fmt.Println("HeartBeat: Stopping")
+				return
+			default:
+				time.Sleep(10*time.Millisecond)
+				continue
+			}
+
+		default:
+			if !lastInerval.IsZero() && time.Now().After(nextInterval) {
+				if !heartbeatAck {
+					fmt.Println("HeartBeat: Heartbeat not acknowledged, resending...")
+				}
+				fmt.Println("HeartBeat: Sending heartbeat...")
+				beatEvent := fmt.Sprintf(`{"op":1,"d":%d}`, *sequence)
+				data := []byte(beatEvent)
+				// ---- Send heartbeat message to the gateway ----
+				sendChan <- OutgoingMessage{
+					Type: "Heartbeat",
+					Data: data,
+				}
+				fmt.Println("HeartBeat: Heartbeat sent.")
+				lastInerval = time.Now()
+				nextInterval = lastInerval.Add(time.Duration(heartbeatInterval) * time.Millisecond)
+				heartbeatAck = false
+			} else {
+				time.Sleep(10 * time.Millisecond)
+				continue
 			}
 		}
 	}
@@ -265,7 +273,7 @@ func HeartBeat(ctx context.Context, sequence *int, heartbeatChan <-chan Heartbea
 //     Event listener loop
 //     Listens for incoming events and passes them to the event handler.
 //------------------------------------------------------------------------------------
-func EventListener(ctx context.Context, connection *websocket.Conn, eventHandler chan<- IncomingEvent, heartbeatChan chan<- HeartbeatEvent, sendChan chan<- OutgoingMessage, serverChan chan<- ServerEvent) {
+func EventListener(ctx context.Context, connection *websocket.Conn, listenerChan <-chan ListenerEvent, eventHandler chan<- IncomingEvent, heartbeatChan chan<- HeartbeatEvent, sendChan chan<- OutgoingMessage, serverChan chan<- ServerEvent) {
 	// loop over all incoming events from the WebSocketConnection
 	//    - Switch to check the op codes 
 	//    - Pass dispatch events (opcode 0) to the event handler
@@ -276,6 +284,11 @@ func EventListener(ctx context.Context, connection *websocket.Conn, eventHandler
 			fmt.Println("EventListener: Context cancelled, stopping event reception.")
 			return
 
+		case listenerEvent := <-listenerChan:
+			if listenerEvent.Type == 1 {
+				fmt.Println("EventListener: Stop looping message received.")
+				return
+			}
 
 		default:
 			message := new(GatewayPayload)
@@ -367,14 +380,11 @@ func EventHandler(ctx context.Context, incomingEvents <-chan IncomingEvent) {
 		case <-ctx.Done():
 			fmt.Println("EventHandler: Context done, exiting.")
 			return
+		case event := <-incomingEvents:
+			// Process incoming events here
+			fmt.Println("EventHandler: Received event:", event)
 		default:
-			select {	
-				case event := <-incomingEvents:
-					// Process incoming events here
-					fmt.Println("EventHandler: Received event:", event)
-				default:
-					time.Sleep(time.Millisecond * 50)
-			}
+			time.Sleep(time.Millisecond * 50)
 		}
 	}
 }
@@ -384,34 +394,35 @@ func EventHandler(ctx context.Context, incomingEvents <-chan IncomingEvent) {
 //------------------------------------------------------------------------------------
 func SendMessage(ctx context.Context, writeMutex *sync.Mutex, connection *websocket.Conn, sendChan <-chan OutgoingMessage, serverChan chan<- ServerEvent) {
 	// Get message objects off a channel to send them through the WebSocket connection
-
 	for {
 		select {
 
 		case <-ctx.Done():
 			fmt.Println("SendMessage: Context done, exiting.")
 			return
-		default:
-			// No default action, just continue the loop
-			select {
-			case outMsg := <-sendChan:
-				fmt.Println("SendMessage: Sending message:", string(outMsg.Data))
-				writeMutex.Lock()
-				err := connection.WriteMessage(websocket.TextMessage, outMsg.Data)
-				writeMutex.Unlock()
-				if err != nil {
-					fmt.Println("SendMessage: Error writing message:", err)
-					if err, ok := err.(*websocket.CloseError); ok {
-						fmt.Println("SendMessage: WebSocket close error code:", err.Code, "text:", err.Text)
-						serverChan <- CheckErrorCode(err)
-					}
-					time.Sleep(time.Millisecond * 500)
-				}
-				fmt.Println("SendMessage: Message sent successfully.")
-			default:
-				time.Sleep(time.Millisecond * 500)
+
+		case outMsg := <-sendChan:
+			
+			if outMsg.Type == "cancel" {
+				fmt.Println("SendMessage: Cancel message received.")
+				break
 			}
 
+			fmt.Println("SendMessage: Sending message:", string(outMsg.Data))
+			writeMutex.Lock()
+			err := connection.WriteMessage(websocket.TextMessage, outMsg.Data)
+			writeMutex.Unlock()
+			if err != nil {
+				fmt.Println("SendMessage: Error writing message:", err)
+				if err, ok := err.(*websocket.CloseError); ok {
+					fmt.Println("SendMessage: WebSocket close error code:", err.Code, "text:", err.Text)
+					serverChan <- CheckErrorCode(err)
+				}
+				time.Sleep(time.Millisecond * 500)
+			}
+			fmt.Println("SendMessage: Message sent successfully.")
+		default:
+			time.Sleep(time.Millisecond * 500)
 		}
 	}
 }
@@ -420,7 +431,7 @@ func SendMessage(ctx context.Context, writeMutex *sync.Mutex, connection *websoc
 //     Server manager loop
 //	   Manages the loops and the connection object
 //------------------------------------------------------------------------------------
-func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mutex) {
+func ServerManager(ctx context.Context, cancel context.CancelFunc, wg *sync.WaitGroup, writeMutex *sync.Mutex) {
 	sequence := new(int)
 	sessionId := new(string)
 	resumeUrl := new(string)
@@ -431,6 +442,8 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 	eventHandler := make(chan IncomingEvent, 100)
 	// heartbeat channel
 	heartbeatChan := make(chan HeartbeatEvent, 20)
+	// listener event channel
+	listenerChan := make(chan ListenerEvent, 1)
 	// server manager chan
 	serverChan := make(chan ServerEvent, 5)
 
@@ -455,7 +468,7 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 	})
 	fmt.Println("ServerManager: Event handler goroutine started.")
 	wg.Go(func() {
-		EventListener(ctx, connection, eventHandler, heartbeatChan, sendChan, serverChan)
+		EventListener(ctx, connection, listenerChan, eventHandler, heartbeatChan, sendChan, serverChan)
 	})
 	fmt.Println("ServerManager: Event listener goroutine started.")
 	wg.Go(func() {
@@ -464,7 +477,7 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 	fmt.Println("ServerManager: Heartbeat goroutine started.")
 
 	fmt.Println("ServerManager: Sending identify event...")
-	identEvent := CreateIdentifyEvent("")
+	identEvent := CreateIdentifyEvent("<BOT_TOKEN>")
 	sendChan <- identEvent
 
 	fmt.Println("ServerManager: Identify event sent.")
@@ -485,29 +498,51 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 				fmt.Println("ServerManager: Resume URL received.")
 				*resumeUrl = *serverEvent.Data.(*string) + "?v=10&encoding=json"
 			case 4:
+				fmt.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
 				fmt.Println("ServerManager: Session invalidation received.")
+				fmt.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+				listenerChan <- ListenerEvent{Type: 1} // stop looping
+				sendChan <- OutgoingMessage{Type: "cancel"}
+
+				connection.Close()
+				connection = nil
+
 				if serverEvent.Data.(bool) {
-					conn, err := Resume(connection, *resumeUrl, *sessionId, sequence)
+					conn, err := Resume(*resumeUrl, *sessionId, sequence)
 					if err != nil {
 						fmt.Println("Error resuming connection:", err)
-					} else {
-						connection = conn
+						cancel()
+						continue
 					}
+					connection = conn
+					wg.Go(func() {
+						SendMessage(ctx, writeMutex, connection, sendChan, serverChan)
+					})
+					wg.Go(func() {
+						EventListener(ctx, connection, listenerChan, eventHandler, heartbeatChan, sendChan, serverChan)
+					})
 				} else {
-					connection.Close()
-					connection = nil
+					heartbeatChan <- HeartbeatEvent{Type: 3} // stop heartbeat
+
 					conn, err := CreateConnection("wss://gateway.discord.gg/?v=10&encoding=json")
 					if err != nil {
 						fmt.Println("Error creating connection:", err)
-						return
-					} else {
-						connection = conn
+						cancel()
+						continue
 					}
-					identEvent := CreateIdentifyEvent("")
+					connection = conn
+
+					wg.Go(func() {
+						SendMessage(ctx, writeMutex, connection, sendChan, serverChan)
+					})
+					wg.Go(func() {
+						EventListener(ctx, connection, listenerChan, eventHandler, heartbeatChan, sendChan, serverChan)
+					})
+
+					identEvent := CreateIdentifyEvent("<BOT_TOKEN>")
 					sendChan <- identEvent
 				}
 			default:
-				// handle unknown server event type
 				fmt.Println("Unknown server event type:", serverEvent.Type)
 				time.Sleep(time.Second)
 			}
@@ -535,7 +570,7 @@ func main() {
 	writeMutex := new(sync.Mutex)
 
 	wg.Go(func() {
-		ServerManager(ctx, &wg, writeMutex)
+		ServerManager(ctx, stop, &wg, writeMutex)
 	})
 
 	wg.Wait()
