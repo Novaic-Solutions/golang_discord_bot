@@ -116,17 +116,15 @@ func Resume(conn *websocket.Conn, resumeUrl string, sessionId string, sequence *
 		return nil, err
 	}
 
-	conn = newConnection
-
 	resumePayload := fmt.Sprintf(`{"op":6,"d":{"session_id":"%s","seq":%d}}`, sessionId, *sequence)
 	data := []byte(resumePayload)
-	sendErr := conn.WriteMessage(websocket.TextMessage, data)
+	sendErr := newConnection.WriteMessage(websocket.TextMessage, data)
 	
 	if sendErr != nil {
 		log.Println("Resume: Error sending resume payload:", sendErr)
 		return nil, sendErr
 	}
-	return conn, nil
+	return newConnection, nil
 }
 
 //------------------------------------------------------------------------------------
@@ -278,6 +276,7 @@ func EventListener(ctx context.Context, connection *websocket.Conn, eventHandler
 			fmt.Println("EventListener: Context cancelled, stopping event reception.")
 			return
 
+
 		default:
 			message := new(GatewayPayload)
 
@@ -352,6 +351,8 @@ func EventListener(ctx context.Context, connection *websocket.Conn, eventHandler
 			default:
 				fmt.Println("EventListener: Unknown opcode received:", message.Op)
 			}
+		
+			time.Sleep(time.Millisecond * 50)
 		}
 	}
 }
@@ -440,6 +441,10 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 		fmt.Println("Error creating connection:", err)
 		return
 	}
+
+	//-----------------------------------------
+	//			Start Go routines
+	//-----------------------------------------
 	fmt.Println("ServerManager: Connection created.")
 	wg.Go(func() {
 		SendMessage(ctx, writeMutex, connection, sendChan, serverChan)
@@ -459,13 +464,14 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 	fmt.Println("ServerManager: Heartbeat goroutine started.")
 
 	fmt.Println("ServerManager: Sending identify event...")
-	identEvent := CreateIdentifyEvent("<BOT_TOKEN>")
+	identEvent := CreateIdentifyEvent("")
 	sendChan <- identEvent
 
 	fmt.Println("ServerManager: Identify event sent.")
 
 	for {
 		select {
+
 		case serverEvent := <-serverChan:
 			fmt.Println("ServerManager: Server event received:", serverEvent.Type)
 			switch serverEvent.Type {
@@ -497,7 +503,7 @@ func ServerManager(ctx context.Context, wg *sync.WaitGroup, writeMutex *sync.Mut
 					} else {
 						connection = conn
 					}
-					identEvent := CreateIdentifyEvent("<BOT_TOKEN>")
+					identEvent := CreateIdentifyEvent("")
 					sendChan <- identEvent
 				}
 			default:
