@@ -9,6 +9,14 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+//---------------
+// set Type to
+// cancel to stop loop
+type OutgoingMessage struct {
+	Type string
+	Data  []byte
+}
+
 type Sender struct {
 	WriteMutex *sync.Mutex
 	Connection *websocket.Conn

@@ -6,6 +6,12 @@ import (
 	"time"
 )
 
+//---------------
+type IncomingEvent struct {
+	Type string
+	Data any
+}
+
 type Handler struct {
 	IncomingEvents <-chan IncomingEvent
 	Context context.Context

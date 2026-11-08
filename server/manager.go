@@ -4,7 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-
+	"context"
+	"sync"
 	"github.com/gorilla/websocket"
 	"github.com/Novaic-Solutions/golang_discord_module/events"
 )
@@ -27,28 +28,6 @@ const (
 	DisallowedIntents = 4014
 )
 
-// Minimal structures for Gateway communication
-type GatewayPayload struct {
-	Op int             `json:"op"`
-	D  *json.RawMessage `json:"d,omitempty"`
-	S  *int            `json:"s,omitempty"`
-	T  *string          `json:"t,omitempty"`
-}
-
-//---------------
-// set Type to
-// cancel to stop loop
-type OutgoingMessage struct {
-	Type string
-	Data  []byte
-}
-
-//---------------
-type IncomingEvent struct {
-	Type string
-	Data any
-}
-
 //---------------
 type HelloEvent struct {
 	HeartbeatInterval int `json:"heartbeat_interval"`
@@ -62,6 +41,23 @@ type HelloEvent struct {
 type ServerEvent struct {
 	Type int
 	Data any
+}
+
+//-------------------------
+type Manager struct {
+	Connection *websocket.Conn
+	Mutex sync.Mutex
+	WaitGroup sync.WaitGroup
+	Ctx context.Context
+	Token string
+	SessionId string
+	Sequence *int
+	ResumeUrl string
+	ListenerChan <-chan ListenerEvent
+	EventHandler chan<- IncomingEvent
+	HeartbeatChan chan<- HeartbeatEvent
+	SendChan chan<- OutgoingMessage
+	ServerChan chan<- ServerEvent
 }
 
 
@@ -156,7 +152,7 @@ func CreateIdentifyEvent(token string) OutgoingMessage {
 //     Server manager loop
 //	   Manages the loops and the connection object
 //------------------------------------------------------------------------------------
-func ServerManager(ctx context.Context, cancel context.CancelFunc, wg *sync.WaitGroup, writeMutex *sync.Mutex) {
+func(serv *Manager) ServerManager() {
 	token := ""
 	sequence := new(int)
 	sessionId := new(string)

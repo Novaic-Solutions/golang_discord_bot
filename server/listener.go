@@ -10,6 +10,15 @@ import (
 	"github.com/Novaic-Solutions/golang_discord_module/events"
 )
 
+
+// Minimal structures for Gateway communication
+type GatewayPayload struct {
+	Op int             `json:"op"`
+	D  *json.RawMessage `json:"d,omitempty"`
+	S  *int            `json:"s,omitempty"`
+	T  *string          `json:"t,omitempty"`
+}
+
 //---------------
 // type 1 -> stop looping
 type ListenerEvent struct {
