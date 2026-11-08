@@ -60,46 +60,6 @@ type Manager struct {
 	ServerChan chan<- ServerEvent
 }
 
-
-//------------------------------------------------------------------------------------
-//     Make a new connection object to the server
-//------------------------------------------------------------------------------------
-func CreateConnection(url string) (*websocket.Conn, error) {
-	fmt.Println("CreateConnection: Creating connection to the gateway...")
-
-	gatewayURL := url
-	connection, _, err := websocket.DefaultDialer.Dial(gatewayURL, nil)
-	if err != nil {
-		log.Println("CreateConnection: Error creating connection:", err)
-		return nil, err
-	}
-
-	return connection, nil
-}
-
-//------------------------------------------------------------------------------------
-//     Resume the connection
-//------------------------------------------------------------------------------------
-func Resume(resumeUrl string, sessionId string, sequence *int, token string) (*websocket.Conn, error) {
-	fmt.Println("Resume: Attempting to resume connection...")
-
-	newConnection, _, err := websocket.DefaultDialer.Dial(resumeUrl, nil)
-	if err != nil {
-		log.Println("Resume: Error creating new connection:", err)
-		return nil, err
-	}
-
-	resumePayload := fmt.Sprintf(`{"op":6,"d":{"session_id":"%s","seq":%d,"token":"%s"}}`, sessionId, *sequence, token)
-	data := []byte(resumePayload)
-	sendErr := newConnection.WriteMessage(websocket.TextMessage, data)
-	
-	if sendErr != nil {
-		log.Println("Resume: Error sending resume payload:", sendErr)
-		return nil, sendErr
-	}
-	return newConnection, nil
-}
-
 //------------------------------------------------------------------------------------
 //     Check error code
 //------------------------------------------------------------------------------------
@@ -149,6 +109,48 @@ func CreateIdentifyEvent(token string) OutgoingMessage {
 }
 
 //------------------------------------------------------------------------------------
+//     Make a new connection object to the server
+//------------------------------------------------------------------------------------
+func(man *Manager) CreateConnection(url string) (error) {
+	fmt.Println("CreateConnection: Creating connection to the gateway...")
+
+	gatewayURL := url
+	connection, _, err := websocket.DefaultDialer.Dial(gatewayURL, nil)
+	if err != nil {
+		log.Println("CreateConnection: Error creating connection:", err)
+		return err
+	}
+	man.Connection = connection
+	return nil
+}
+
+//------------------------------------------------------------------------------------
+//     Resume the connection
+//------------------------------------------------------------------------------------
+func(man *Manager) Resume() (error) {
+	fmt.Println("Resume: Attempting to resume connection...")
+
+	newConnection, _, err := websocket.DefaultDialer.Dial(man.ResumeUrl, nil)
+	if err != nil {
+		log.Println("Resume: Error creating new connection:", err)
+		return err
+	}
+
+	man.Connection = newConnection
+
+	resumePayload := fmt.Sprintf(`{"op":6,"d":{"session_id":"%s","seq":%d,"token":"%s"}}`, man.SessionId, *man.Sequence, man.Token)
+	data := []byte(resumePayload)
+	sendErr := man.Connection.WriteMessage(websocket.TextMessage, data)
+
+	if sendErr != nil {
+		log.Println("Resume: Error sending resume payload:", sendErr)
+		return sendErr
+	}
+
+	return nil
+}
+
+//------------------------------------------------------------------------------------
 //     Server manager loop
 //	   Manages the loops and the connection object
 //------------------------------------------------------------------------------------
@@ -159,7 +161,7 @@ func(serv *Manager) ServerManager() {
 	resumeUrl := new(string)
 
 	// outbound message channel for sending messages to the server
-	sendChan := make(chan OutgoingMessage, 100)
+	serv.SendChan = make(chan OutgoingMessage, 100)
 	// inbound dispatch events channel
 	eventHandler := make(chan IncomingEvent, 100)
 	// heartbeat channel
@@ -171,10 +173,9 @@ func(serv *Manager) ServerManager() {
 
 	fmt.Println("ServerManager: Creating connection...")
 	// create connection
-	connection, err := CreateConnection("wss://gateway.discord.gg/?v=10&encoding=json")
+	err := serv.CreateConnection("wss://gateway.discord.gg/?v=10&encoding=json")
 	if err != nil {
-		fmt.Println("Error creating connection:", err)
-		return
+		fmt.Println("ServerManager: Error creating connection:", err)
 	}
 
 	//-----------------------------------------
@@ -182,7 +183,7 @@ func(serv *Manager) ServerManager() {
 	//-----------------------------------------
 	fmt.Println("ServerManager: Connection created.")
 	wg.Go(func() {
-		SendMessage(ctx, writeMutex, connection, sendChan, serverChan)
+		SendMessage(ctx, writeMutex, serv.Connection, serv.SendChan, serverChan)
 	})
 	fmt.Println("ServerManager: Starting goroutines...")
 	wg.Go(func() {
@@ -190,17 +191,17 @@ func(serv *Manager) ServerManager() {
 	})
 	fmt.Println("ServerManager: Event handler goroutine started.")
 	wg.Go(func() {
-		EventListener(ctx, connection, listenerChan, eventHandler, heartbeatChan, sendChan, serverChan)
+		EventListener(ctx, serv.Connection, listenerChan, eventHandler, heartbeatChan, serv.SendChan, serverChan)
 	})
 	fmt.Println("ServerManager: Event listener goroutine started.")
 	wg.Go(func() {
-		HeartBeat(ctx, sequence, heartbeatChan, sendChan)
+		HeartBeat(ctx, sequence, heartbeatChan, serv.SendChan)
 	})
 	fmt.Println("ServerManager: Heartbeat goroutine started.")
 
 	fmt.Println("ServerManager: Sending identify event...")
 	identEvent := CreateIdentifyEvent(token)
-	sendChan <- identEvent
+	serv.SendChan <- identEvent
 
 	fmt.Println("ServerManager: Identify event sent.")
 
@@ -224,25 +225,25 @@ func(serv *Manager) ServerManager() {
 				fmt.Println("ServerManager: Session invalidation received.")
 				fmt.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
 				listenerChan <- ListenerEvent{Type: 1} // stop looping
-				sendChan <- OutgoingMessage{Type: "cancel"}
+				serv.SendChan <- OutgoingMessage{Type: "cancel"}
 
 				time.Sleep(3 *time.Second)
-				connection.Close()
-				connection = new(websocket.Conn)
+				serv.Connection.Close()
+				serv.Connection = new(websocket.Conn)
 
 				if serverEvent.Data.(bool) {
-					conn, err := Resume(*resumeUrl, *sessionId, sequence, token)
+					conn, err := serv.Resume(*resumeUrl, *sessionId, sequence, token)
 					if err != nil {
 						fmt.Println("Error resuming connection:", err)
 						cancel()
 						continue
 					}
-					connection = conn
+					serv.Connection = conn
 					wg.Go(func() {
-						SendMessage(ctx, writeMutex, conn, sendChan, serverChan)
+						SendMessage(ctx, writeMutex, conn, serv.SendChan, serverChan)
 					})
 					wg.Go(func() {
-						EventListener(ctx, conn, listenerChan, eventHandler, heartbeatChan, sendChan, serverChan)
+						EventListener(ctx, conn, listenerChan, eventHandler, heartbeatChan, serv.SendChan, serverChan)
 					})
 				} else {
 					heartbeatChan <- HeartbeatEvent{Type: 3} // stop heartbeat
@@ -253,16 +254,16 @@ func(serv *Manager) ServerManager() {
 						cancel()
 						continue
 					}
-					connection = conn
+					serv.Connection = conn
 					wg.Go(func() {
-						SendMessage(ctx, writeMutex, conn, sendChan, serverChan)
+						SendMessage(ctx, writeMutex, conn, serv.SendChan, serverChan)
 					})
 					wg.Go(func() {
-						EventListener(ctx, conn, listenerChan, eventHandler, heartbeatChan, sendChan, serverChan)
+						EventListener(ctx, conn, listenerChan, eventHandler, heartbeatChan, serv.SendChan, serverChan)
 					})
 
 					identEvent := CreateIdentifyEvent(token)
-					sendChan <- identEvent
+					serv.SendChan <- identEvent
 				}
 			default:
 				fmt.Println("Unknown server event type:", serverEvent.Type)
@@ -270,10 +271,10 @@ func(serv *Manager) ServerManager() {
 			}
 		case <-ctx.Done():
 			close(serverChan)
-			close(sendChan)
+			close(serv.SendChan)
 			close(eventHandler)
 			close(heartbeatChan)
-			connection.Close()
+			serv.Connection.Close()
 			wg.Done()
 			return
 
