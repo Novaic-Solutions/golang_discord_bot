@@ -191,13 +191,32 @@ func(man *Manager) Resume() error {
 func(serv *Manager) StartGoRoutines() {
 	fmt.Println("ServerManager: Starting goroutines...")
 
-	sender := Sender(serv.Ctx, serv.Mutex, serv.Connection, serv.SendChan, serv.ServerChan)
-	listener := Listener(serv.Ctx, serv.Connection, serv.ListenerChan, serv.EventHandler, serv.HeartbeatChan, serv.SendChan, serv.ServerChan)
+	sender := Sender{
+		Ctx: serv.Ctx,
+		WriteMutex: serv.Mutex,
+		Connection: serv.Connection,
+		SendChan: serv.SendChan,
+		ServerChan: serv.ServerChan,
+	}
+	listener := Listener{
+		Ctx: serv.Ctx,
+		Connection: serv.Connection,
+		ListenerChan: serv.ListenerChan,
+		EventHandler: serv.EventHandler,
+		HeartbeatChan: serv.HeartbeatChan,
+		SendChan: serv.SendChan,
+		ServerChan: serv.ServerChan,
+	}
 	handler := Handler{
 		IncomingEvents: serv.EventHandler,
 		Context: serv.Ctx,
 	}
-	heartbeat := HeartbeatLoop(serv.Ctx, serv.Sequence, serv.HeartbeatChan, serv.SendChan)
+	heartbeat := HeartbeatLoop{
+		Context: serv.Ctx,
+		Sequence: serv.Sequence,
+		HeartbeatChan: serv.HeartbeatChan,
+		SendChan: serv.SendChan,
+	}
 
 	serv.WaitGroup.Go(func() {
 		sender.SendMessage()
