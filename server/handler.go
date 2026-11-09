@@ -27,9 +27,11 @@ func(handler *Handler) EventHandler() {
 		case <-handler.Context.Done():
 			fmt.Println("EventHandler: Context done, exiting.")
 			return
+		
 		case event := <-handler.IncomingEvents:
 			// Process incoming events here
 			fmt.Println("EventHandler: Received event:", event)
+		
 		default:
 			time.Sleep(time.Millisecond * 50)
 		}

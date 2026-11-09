@@ -41,7 +41,8 @@ func (sender *Sender) SendMessage() {
 			
 			if outMsg.Type == "cancel" {
 				fmt.Println("SendMessage: Cancel message received.")
-				break
+				sender.ServerChan <- ServerEvent{Type: 5, Data: "Sender"} // notify server manager that sender stopped
+				return
 			}
 
 			fmt.Println("SendMessage: Sending message:", string(outMsg.Data))
@@ -51,10 +52,12 @@ func (sender *Sender) SendMessage() {
 			
 			if err != nil {
 				fmt.Println("SendMessage: Error writing message:", err)
+
 				if err, ok := err.(*websocket.CloseError); ok {
 					fmt.Println("SendMessage: WebSocket close error code:", err.Code, "text:", err.Text)
 					sender.ServerChan <- CheckErrorCode(err)
 				}
+				
 				time.Sleep(time.Millisecond * 50)
 			}
 

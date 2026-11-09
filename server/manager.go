@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"context"
+	"time"
 	"sync"
 	"github.com/gorilla/websocket"
 	"github.com/Novaic-Solutions/golang_discord_module/events"
@@ -38,6 +39,7 @@ type HelloEvent struct {
 // type 2 -> sequence
 // type 3 -> resume_url
 // type 4 -> reset
+// type 5 -> stopped routine   data -> routine name as string
 type ServerEvent struct {
 	Type int
 	Data any
@@ -237,12 +239,146 @@ func(serv *Manager) StartGoRoutines() {
 }
 
 //------------------------------------------------------------------------------------
+//			Send Stop Events to Routines
+//------------------------------------------------------------------------------------
+func(serv *Manager) StopRoutines() {
+	serv.HeartbeatChan <- HeartbeatEvent{Type: 3} // stop heartbeat
+	serv.ListenerChan <- ListenerEvent{Type: 1}  // stop listener
+	serv.SendChan <- OutgoingMessage{Type: "cancel"}
+
+	totalStops := 0
+
+	for totalStops < 3 {
+		select {
+		case event := <-serv.ServerChan:
+			if event.Type == 5 {
+				fmt.Println("ServerManager: Routine stopped:", event.Data.(string))
+				totalStops++
+			}
+		}
+	}
+}
+
+//------------------------------------------------------------------------------------
+//
+//------------------------------------------------------------------------------------
+func(serv *Manager) Disconnected(serverEvent ServerEvent) {
+	
+	serv.StopRoutines()
+
+ 	serv.Connection.Close()
+	serv.Connection = nil
+	serv.Connection = new(websocket.Conn)
+
+	newSender := Sender{
+		Ctx: serv.Ctx,
+		WriteMutex: serv.Mutex,
+		Connection: serv.Connection,
+		SendChan: serv.SendChan,
+		ServerChan: serv.ServerChan,
+	}
+	newListener := Listener{
+		Ctx: serv.Ctx,
+		Connection: serv.Connection,
+		ListenerChan: serv.ListenerChan,
+		EventHandler: serv.EventHandler,
+		HeartbeatChan: serv.HeartbeatChan,
+		SendChan: serv.SendChan,
+		ServerChan: serv.ServerChan,
+	}
+
+	if serverEvent.Data.(bool) {
+		err := serv.Resume()
+		if err != nil {
+			fmt.Println("Error resuming connection:", err)
+			return
+		}
+
+		serv.WaitGroup.Go(func() {
+			newListener.EventListener()
+		})
+		fmt.Println("ServerManager: Event listener goroutine started.")
+		serv.WaitGroup.Go(func() {
+			newSender.SendMessage()
+		})
+		fmt.Println("ServerManager: Sender goroutine started.")
+
+	} else {
+		err := serv.CreateConnection("wss://gateway.discord.gg/?v=10&encoding=json")
+		if err != nil {
+			fmt.Println("Error creating connection:", err)
+			return
+		}
+
+		serv.WaitGroup.Go(func() {
+			newListener.EventListener()
+		})
+		fmt.Println("ServerManager: Event listener goroutine started.")
+		serv.WaitGroup.Go(func() {
+			newSender.SendMessage()
+		})
+		fmt.Println("ServerManager: Sender goroutine started.")
+
+		identEvent := serv.CreateIdentifyEvent()
+		serv.SendChan <- identEvent
+	}
+}
+
+//------------------------------------------------------------------------------------
 //     Server manager loop
+//------------------------------------------------------------------------------------
+func(serv *Manager) ServerManagerLoop(cancel context.CancelFunc) {
+	for {
+		select {
+
+		case serverEvent := <-serv.ServerChan:
+			fmt.Println("ServerManager: Server event received:", serverEvent.Type)
+			switch serverEvent.Type {
+
+			case 1:
+				fmt.Println("ServerManager: Session ID received.")
+				serv.SessionId = *serverEvent.Data.(*string)
+
+			case 2:
+				fmt.Println("ServerManager: Sequence number received.")
+				serv.Sequence = *serverEvent.Data.(*int)
+
+			case 3:
+				fmt.Println("ServerManager: Resume URL received.")
+				serv.ResumeUrl = *serverEvent.Data.(*string) + "?v=10&encoding=json"
+
+			case 4:
+				fmt.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+				fmt.Println("ServerManager: Session invalidation received.")
+				fmt.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+				serv.Disconnected(serverEvent)
+
+			default:
+				fmt.Println("Unknown server event type:", serverEvent.Type)
+			}
+
+		case <-serv.Ctx.Done():
+			close(serv.ServerChan)
+			close(serv.SendChan)
+			close(serv.EventHandler)
+			close(serv.HeartbeatChan)
+			close(serv.ListenerChan)
+			serv.Connection.Close()
+			serv.WaitGroup.Done()
+			return
+
+		default:
+			time.Sleep(40*time.Millisecond)
+		}
+
+	}
+}
+
+//------------------------------------------------------------------------------------
 //	   Manages the loops and the connection object
 //------------------------------------------------------------------------------------
 func(serv *Manager) ServerManager() {
 	
-
 	fmt.Println("ServerManager: Creating connection...")
 	// create connection
 	err := serv.CreateConnection("wss://gateway.discord.gg/?v=10&encoding=json")
@@ -258,82 +394,5 @@ func(serv *Manager) ServerManager() {
 
 	fmt.Println("ServerManager: Identify event sent.")
 
-	for {
-		select {
-
-		case serverEvent := <-serv.ServerChan:
-			fmt.Println("ServerManager: Server event received:", serverEvent.Type)
-			switch serverEvent.Type {
-			case 1:
-				fmt.Println("ServerManager: Session ID received.")
-			serv.SessionId = *serverEvent.Data.(*string)
-			case 2:
-				fmt.Println("ServerManager: Sequence number received.")
-				serv.Sequence = serverEvent.Data.(int)
-			case 3:
-				fmt.Println("ServerManager: Resume URL received.")
-				serv.ResumeUrl = *serverEvent.Data.(*string) + "?v=10&encoding=json"
-			case 4:
-				fmt.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-				fmt.Println("ServerManager: Session invalidation received.")
-				fmt.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-				serv.ListenerChan <- ListenerEvent{Type: 1} // stop looping
-				serv.SendChan <- OutgoingMessage{Type: "cancel"}
-
-				time.Sleep(3 *time.Second)
-				serv.Connection.Close()
-				serv.Connection = new(websocket.Conn)
-
-				if serverEvent.Data.(bool) {
-					conn, err := serv.Resume(serv.ResumeUrl, serv.SessionId, serv.Sequence, serv.Token)
-					if err != nil {
-						fmt.Println("Error resuming connection:", err)
-						cancel()
-						continue
-					}
-					serv.Connection = conn
-					wg.Go(func() {
-						SendMessage(ctx, writeMutex, conn, serv.SendChan, serv.ServerChan)
-					})
-					wg.Go(func() {
-						EventListener(ctx, conn, serv.ListenerChan, eventHandler, heartbeatChan, serv.SendChan, serv.ServerChan)
-					})
-				} else {
-					heartbeatChan <- HeartbeatEvent{Type: 3} // stop heartbeat
-
-					conn, err := CreateConnection("wss://gateway.discord.gg/?v=10&encoding=json")
-					if err != nil {
-						fmt.Println("Error creating connection:", err)
-						cancel()
-						continue
-					}
-					serv.Connection = conn
-					wg.Go(func() {
-						SendMessage(ctx, writeMutex, conn, serv.SendChan, serverChan)
-					})
-					wg.Go(func() {
-						EventListener(ctx, conn, listenerChan, eventHandler, heartbeatChan, serv.SendChan, serverChan)
-					})
-
-					identEvent := CreateIdentifyEvent(token)
-					serv.SendChan <- identEvent
-				}
-			default:
-				fmt.Println("Unknown server event type:", serverEvent.Type)
-				time.Sleep(time.Second)
-			}
-		case <-ctx.Done():
-			close(serverChan)
-			close(serv.SendChan)
-			close(eventHandler)
-			close(heartbeatChan)
-			serv.Connection.Close()
-			wg.Done()
-			return
-
-		default:
-			time.Sleep(40*time.Millisecond)
-		}
-
-	}
+	
 }

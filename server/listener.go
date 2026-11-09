@@ -13,9 +13,9 @@ import (
 
 // Minimal structures for Gateway communication
 type GatewayPayload struct {
-	Op int             `json:"op"`
+	Op int              `json:"op"`
 	D  *json.RawMessage `json:"d,omitempty"`
-	S  *int            `json:"s,omitempty"`
+	S  *int             `json:"s,omitempty"`
 	T  *string          `json:"t,omitempty"`
 }
 
@@ -28,15 +28,14 @@ type ListenerEvent struct {
 
 //---------------
 type Listener struct {
-	Connection *websocket.Conn
-	Ctx context.Context
-	ListenerChan <-chan ListenerEvent
-	EventHandler chan<- IncomingEvent
+	Connection    *websocket.Conn
+	Ctx           context.Context
+	ListenerChan  <-chan ListenerEvent
+	EventHandler  chan<- IncomingEvent
 	HeartbeatChan chan<- HeartbeatEvent
-	SendChan chan<- OutgoingMessage
-	ServerChan chan<- ServerEvent
+	SendChan      chan<- OutgoingMessage
+	ServerChan    chan<- ServerEvent
 }
-
 
 //------------------------------------------------------------------------------------
 //     Event listener loop
@@ -56,6 +55,7 @@ func(listener *Listener) EventListener() {
 		case listenerEvent := <-listener.ListenerChan:
 			if listenerEvent.Type == 1 {
 				fmt.Println("EventListener: Stop looping message received.")
+				listener.ServerChan <- ServerEvent{Type: 5, Data: "Listener"} // notify server manager that listener stopped
 				return
 			}
 
@@ -92,7 +92,7 @@ func(listener *Listener) EventListener() {
 				err := json.Unmarshal(*message.D, &helloEvent)
 				if err != nil {
 					log.Println("Error unmarshaling Hello event:", err)
-					break
+					return
 				}
 				// tell heartbeat loop to set interval based on the hello event's heartbeat interval
 				listener.HeartbeatChan <- HeartbeatEvent{Type: 4, Interval: int(helloEvent.Heartbeat_interval)}
@@ -118,7 +118,7 @@ func(listener *Listener) EventListener() {
 					err := json.Unmarshal(*message.D, &readyEvent)
 					if err != nil {
 						log.Println("Error unmarshaling READY event:", err)
-						break
+						return
 					}
 					fmt.Println("EventListener: READY event received.")
 					fmt.Println("EventListener: Sending session ID and resume URL to server manager.")

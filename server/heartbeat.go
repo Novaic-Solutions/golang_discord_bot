@@ -13,7 +13,7 @@ import (
 // type 4 -> set interval
 // type 5 -> stop
 type HeartbeatEvent struct {
-	Type int
+	Type     int
 	Interval int
 }
 
@@ -22,8 +22,9 @@ type HeartbeatLoop struct {
 	Sequence          *int
 	HeartbeatChan     <-chan HeartbeatEvent
 	SendChan          chan<- OutgoingMessage
-	LastInterval       time.Time
-	NextInterval       time.Time
+	ServerChan        chan<- ServerEvent
+	LastInterval      time.Time
+	NextInterval      time.Time
 }
 
 //------------------------------------------------------------------------------------
@@ -44,7 +45,9 @@ func(hbeatloop *HeartbeatLoop) HeartBeat() {
 
 		case event := <-hbeatloop.HeartbeatChan:
 			fmt.Println("HeartBeat: Received heartbeat event. event:", event)
+			
 			switch event.Type {
+			
 			case 1:
 				if *hbeatloop.Sequence == 0 {
 					fmt.Println("HeartBeat: Sequence is nil, sending heartbeat with null sequence.")
@@ -64,25 +67,28 @@ func(hbeatloop *HeartbeatLoop) HeartBeat() {
 						Data: data,
 					}
 				}
+			
 			case 2:
 				fmt.Println("HeartBeat: Heartbeat ACK received.")
 				heartbeatAck = true
+			
 			case 3:
 				fmt.Println("HeartBeat: Reset received.")
 				hbeatloop.LastInterval = time.Time{}
 				hbeatloop.NextInterval = time.Time{}
 				heartbeatAck = false
-				hbeatloop.Sequence = new(int)
+				//hbeatloop.Sequence = new(int)
+				hbeatloop.ServerChan <- ServerEvent{Type: 5, Data: "Heartbeat"} // notify server manager that heartbeat stopped
+			
 			case 4:
 				fmt.Println("HeartBeat: Set interval received.")
 				hbeatloop.LastInterval = time.Now()
 				heartbeatInterval = event.Interval
 				hbeatloop.NextInterval = hbeatloop.LastInterval.Add(time.Duration(heartbeatInterval) * time.Millisecond)
+			
 			case 5:
 				fmt.Println("HeartBeat: Stopping")
 				return
-			default:
-				continue
 			}
 
 		default:
