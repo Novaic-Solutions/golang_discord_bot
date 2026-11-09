@@ -31,7 +31,7 @@ type HeartbeatLoop struct {
 //     Handles the periodic heartbeat signal to ensure the system is alive.
 //     Needs to be able to reset the heartbeat timer and the loop itself if needed.
 //------------------------------------------------------------------------------------
-func HeartBeat(hbeatloop *HeartbeatLoop) {
+func(hbeatloop *HeartbeatLoop) HeartBeat() {
 	heartbeatAck := false
 	heartbeatInterval := 0
 
