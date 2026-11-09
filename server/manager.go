@@ -256,31 +256,30 @@ func(serv *Manager) ServerManager() {
 	
 
 	fmt.Println("ServerManager: Sending identify event...")
-	identEvent := CreateIdentifyEvent(token)
-	serv.SendChan <- identEvent
+	serv.SendChan <- serv.CreateIdentifyEvent()
 
 	fmt.Println("ServerManager: Identify event sent.")
 
 	for {
 		select {
 
-		case serverEvent := <-serverChan:
+		case serverEvent := <-serv.ServerChan:
 			fmt.Println("ServerManager: Server event received:", serverEvent.Type)
 			switch serverEvent.Type {
 			case 1:
 				fmt.Println("ServerManager: Session ID received.")
-				*sessionId = *serverEvent.Data.(*string)
+			serv.SessionId = *serverEvent.Data.(*string)
 			case 2:
 				fmt.Println("ServerManager: Sequence number received.")
-				*sequence = serverEvent.Data.(int)
+				serv.Sequence = serverEvent.Data.(int)
 			case 3:
 				fmt.Println("ServerManager: Resume URL received.")
-				*resumeUrl = *serverEvent.Data.(*string) + "?v=10&encoding=json"
+				serv.ResumeUrl = *serverEvent.Data.(*string) + "?v=10&encoding=json"
 			case 4:
 				fmt.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
 				fmt.Println("ServerManager: Session invalidation received.")
 				fmt.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-				listenerChan <- ListenerEvent{Type: 1} // stop looping
+				serv.ListenerChan <- ListenerEvent{Type: 1} // stop looping
 				serv.SendChan <- OutgoingMessage{Type: "cancel"}
 
 				time.Sleep(3 *time.Second)
@@ -288,7 +287,7 @@ func(serv *Manager) ServerManager() {
 				serv.Connection = new(websocket.Conn)
 
 				if serverEvent.Data.(bool) {
-					conn, err := serv.Resume(*resumeUrl, *sessionId, sequence, token)
+					conn, err := serv.Resume(serv.ResumeUrl, serv.SessionId, serv.Sequence, serv.Token)
 					if err != nil {
 						fmt.Println("Error resuming connection:", err)
 						cancel()
@@ -296,10 +295,10 @@ func(serv *Manager) ServerManager() {
 					}
 					serv.Connection = conn
 					wg.Go(func() {
-						SendMessage(ctx, writeMutex, conn, serv.SendChan, serverChan)
+						SendMessage(ctx, writeMutex, conn, serv.SendChan, serv.ServerChan)
 					})
 					wg.Go(func() {
-						EventListener(ctx, conn, listenerChan, eventHandler, heartbeatChan, serv.SendChan, serverChan)
+						EventListener(ctx, conn, serv.ListenerChan, eventHandler, heartbeatChan, serv.SendChan, serv.ServerChan)
 					})
 				} else {
 					heartbeatChan <- HeartbeatEvent{Type: 3} // stop heartbeat
