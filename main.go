@@ -30,7 +30,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	var wg sync.WaitGroup
-	writeMutex := new(sync.Mutex)
+	
 
 	wg.Go(func() {
 		ServerManager(ctx, stop, &wg, writeMutex)

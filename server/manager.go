@@ -60,6 +60,40 @@ type Manager struct {
 	ServerChan chan<- ServerEvent
 }
 
+func NewManager(ctx context.Context, wg *sync.WaitGroup) *Manager {
+	token := ""
+	sequence := new(int)
+	sessionId := ""
+	resumeUrl := ""
+
+	writeMutex := new(sync.Mutex)
+	// outbound message channel for sending messages to the server
+	sendChan := make(chan OutgoingMessage, 100)
+	// inbound dispatch events channel
+	eventHandler := make(chan IncomingEvent, 100)
+	// heartbeat channel
+	heartbeatChan := make(chan HeartbeatEvent, 20)
+	// listener event channel
+	listenerChan := make(chan ListenerEvent, 1)
+	// server manager chan
+	serverChan := make(chan ServerEvent, 5)
+
+	return &Manager{
+		Ctx: ctx,
+		Token: token,
+		Sequence: sequence,
+		SessionId: sessionId,
+		ResumeUrl: resumeUrl,
+		SendChan: sendChan,
+		EventHandler: eventHandler,
+		HeartbeatChan: heartbeatChan,
+		ListenerChan: listenerChan,
+		ServerChan: serverChan,
+		Mutex: *writeMutex,
+		WaitGroup: *wg,
+	}
+}
+
 
 //------------------------------------------------------------------------------------
 //     Make a new connection object to the server
@@ -153,21 +187,7 @@ func CreateIdentifyEvent(token string) OutgoingMessage {
 //	   Manages the loops and the connection object
 //------------------------------------------------------------------------------------
 func(serv *Manager) ServerManager() {
-	token := ""
-	sequence := new(int)
-	sessionId := new(string)
-	resumeUrl := new(string)
-
-	// outbound message channel for sending messages to the server
-	sendChan := make(chan OutgoingMessage, 100)
-	// inbound dispatch events channel
-	eventHandler := make(chan IncomingEvent, 100)
-	// heartbeat channel
-	heartbeatChan := make(chan HeartbeatEvent, 20)
-	// listener event channel
-	listenerChan := make(chan ListenerEvent, 1)
-	// server manager chan
-	serverChan := make(chan ServerEvent, 5)
+	
 
 	fmt.Println("ServerManager: Creating connection...")
 	// create connection
