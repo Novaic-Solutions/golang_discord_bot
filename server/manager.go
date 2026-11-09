@@ -253,8 +253,6 @@ func(serv *Manager) ServerManager() {
 	//-----------------------------------------
 	//			Start Go routines
 	//-----------------------------------------
-	
-
 	fmt.Println("ServerManager: Sending identify event...")
 	serv.SendChan <- serv.CreateIdentifyEvent()
 
