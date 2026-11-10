@@ -34,6 +34,7 @@ func(handler *Handler) EventHandler() {
 		
 		default:
 			time.Sleep(time.Millisecond * 50)
+			continue
 		}
 	}
 }

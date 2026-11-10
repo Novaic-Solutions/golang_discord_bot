@@ -132,9 +132,11 @@ func(listener *Listener) EventListener() {
 
 			default:
 				fmt.Println("EventListener: Unknown opcode received:", message.Op)
+				continue
 			}
 		
 			time.Sleep(time.Millisecond * 50)
+			continue
 		}
 	}
 }

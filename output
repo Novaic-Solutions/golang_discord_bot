@@ -1,109 +1,25 @@
 
-SendMessage: Sending message: {"op":1,"d":49}
 SendMessage: Message sent successfully.
 EventListener: Message received: {"t":null,"s":null,"op":11,"d":null}
 EventListener: Heartbeat ACK received.
 HeartBeat: Received heartbeat event. event: {2 0}
 HeartBeat: Heartbeat ACK received.
-HeartBeat: Sending heartbeat...
-HeartBeat: Heartbeat sent.
-SendMessage: Sending message: {"op":1,"d":49}
-SendMessage: Message sent successfully.
-EventListener: Message received: {"t":null,"s":null,"op":11,"d":null}
-EventListener: Heartbeat ACK received.
-HeartBeat: Received heartbeat event. event: {2 0}
-HeartBeat: Heartbeat ACK received.
-EventListener: Message received: {"t":null,"s":null,"op":7,"d":null}
-EventListener: Reconnect requested.
+EventListener: WebSocket close error received: websocket: close 1006 (abnormal closure): unexpected EOF
+CheckErrorCode: Received close error with code: 1006
 ServerManager: Server event received: 4
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ServerManager: Session invalidation received.
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-EventListener: Stop looping message received.
-SendMessage: Cancel message received.
-Resume: Attempting to resume connection...
-EventListener: Message received: {"t":null,"s":null,"op":10,"d":{"heartbeat_interval":41250,"_trace":["[\"gateway-prd-arm-us-east1-b-llnx\",{\"micros\":0.0}]"]}}
-EventListener: Hello event received.
-HeartBeat: Received heartbeat event. event: {4 41250}
-HeartBeat: Set interval received.
-HeartBeat: Received heartbeat event. event: {1 0}
-HeartBeat: Sending heartbeat with sequence: 49
-SendMessage: Sending message: {"op":1,"d":49}
-SendMessage: Error writing message: use of closed network connection
-SendMessage: Message sent successfully.
-EventListener: Message received: {"t":null,"s":null,"op":9,"d":false}
-EventListener: Invalid session received.
-ServerManager: Server event received: 4
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-ServerManager: Session invalidation received.
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-EventListener: Stop looping message received.
-SendMessage: Cancel message received.
-CreateConnection: Creating connection to the gateway...
+ServerManager: Disconnected event received.
 HeartBeat: Received heartbeat event. event: {3 0}
 HeartBeat: Reset received.
-EventListener: Message received: {"t":null,"s":null,"op":10,"d":{"heartbeat_interval":41250,"_trace":["[\"gateway-prd-arm-us-east1-d-1qvm\",{\"micros\":0.0}]"]}}
-EventListener: Hello event received.
-HeartBeat: Received heartbeat event. event: {4 41250}
-HeartBeat: Set interval received.
-HeartBeat: Received heartbeat event. event: {1 0}
-HeartBeat: Sequence is nil, sending heartbeat with null sequence.
-SendMessage: Sending message: {"op":2,"d":{"token":"Bot MTU2MDQ5NjUzMjIzMzUyNzM4Ng.GNLrWG.vr-8dNThWquA3p5Xc7tDUlVQs_Y_UCrHl3qDb8","properties":{"os":"linux","browser":"disco","device":"disco"},"intents":53608447}}
-SendMessage: Error writing message: use of closed network connection
-SendMessage: Sending message: {"op":1,"d":null}
-SendMessage: Error writing message: use of closed network connection
-SendMessage: Message sent successfully.
-SendMessage: Message sent successfully.
-HeartBeat: Heartbeat not acknowledged, resending...
-HeartBeat: Sending heartbeat...
-HeartBeat: Heartbeat sent.
-SendMessage: Sending message: {"op":1,"d":0}
-SendMessage: Message sent successfully.
-EventListener: Message received: {"t":null,"s":null,"op":11,"d":null}
-EventListener: Heartbeat ACK received.
-HeartBeat: Received heartbeat event. event: {2 0}
-HeartBeat: Heartbeat ACK received.
-HeartBeat: Sending heartbeat...
-HeartBeat: Heartbeat sent.
-SendMessage: Sending message: {"op":1,"d":0}
-SendMessage: Message sent successfully.
-EventListener: Message received: {"t":null,"s":null,"op":11,"d":null}
-EventListener: Heartbeat ACK received.
-HeartBeat: Received heartbeat event. event: {2 0}
-HeartBeat: Heartbeat ACK received.
-HeartBeat: Sending heartbeat...
-HeartBeat: Heartbeat sent.
-SendMessage: Sending message: {"op":1,"d":0}
-SendMessage: Error writing message: use of closed network connection
-SendMessage: Message sent successfully.
-EventListener: Message received: {"t":null,"s":null,"op":1,"d":null}
-EventListener: Heartbeat request received.
-HeartBeat: Received heartbeat event. event: {1 0}
-HeartBeat: Sequence is nil, sending heartbeat with null sequence.
-SendMessage: Sending message: {"op":1,"d":null}
-SendMessage: Error writing message: use of closed network connection
-SendMessage: Message sent successfully.
-EventListener: WebSocket close error received: websocket: close 1000 (normal)
-CheckErrorCode: Received close error with code: 1000
-ServerManager: Server event received: 4
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-ServerManager: Session invalidation received.
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 SendMessage: Cancel message received.
-Resume: Attempting to resume connection...
+ServerManager: Routine stopped: Sender
 EventListener: Stop looping message received.
-EventListener: WebSocket close error received: websocket: close 1000 (normal)
-CheckErrorCode: Received close error with code: 1000
-ServerManager: Server event received: 4
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-ServerManager: Session invalidation received.
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-SendMessage: Cancel message received.
-Resume: Attempting to resume connection...
-EventListener: Stop looping message received.
-EventListener: WebSocket close error received: websocket: close 1000 (normal)
-CheckErrorCode: Received close error with code: 1000
-ServerManager: Server event received: 4
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-ServerManager: Session invalidation received.
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+ServerManager: Routine stopped: Listener
+EventHandler: Context done, exiting.
+
+
+
+
+https://github.com/bwmarrin/discordgo/blob/master/wsapi.go

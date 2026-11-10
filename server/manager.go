@@ -262,13 +262,19 @@ func(serv *Manager) StopRoutines() {
 //------------------------------------------------------------------------------------
 //
 //------------------------------------------------------------------------------------
-func(serv *Manager) Disconnected(serverEvent ServerEvent) {
-	
+func(serv *Manager) Disconnected(serverEvent ServerEvent) error {
+	fmt.Println("ServerManager: Disconnected event received.")
 	serv.StopRoutines()
-
- 	serv.Connection.Close()
+	fmt.Println("ServerManager: Routines Stopped.")
+ 	
+	closeErr := serv.Connection.Close()
+ 	if closeErr != nil {
+ 		fmt.Println("ServerManager: Error closing connection:", closeErr)
+		return closeErr
+ 	}
 	serv.Connection = nil
 	serv.Connection = new(websocket.Conn)
+	fmt.Println("ServerManager: Connection reset.")
 
 	newSender := Sender{
 		Ctx: serv.Ctx,
@@ -287,13 +293,16 @@ func(serv *Manager) Disconnected(serverEvent ServerEvent) {
 		ServerChan: serv.ServerChan,
 	}
 
+	fmt.Println("ServerManager: New sender and listener created.")
+
 	if serverEvent.Data.(bool) {
+		fmt.Println("ServerManager: Attempting to resume connection.")
 		err := serv.Resume()
 		if err != nil {
 			fmt.Println("Error resuming connection:", err)
-			return
+			return err
 		}
-
+		fmt.Println("ServerManager: Restarting Event Listener")
 		serv.WaitGroup.Go(func() {
 			newListener.EventListener()
 		})
@@ -304,12 +313,14 @@ func(serv *Manager) Disconnected(serverEvent ServerEvent) {
 		fmt.Println("ServerManager: Sender goroutine started.")
 
 	} else {
+		fmt.Println("ServerManager: Creating new connection.")
 		err := serv.CreateConnection("wss://gateway.discord.gg/?v=10&encoding=json")
 		if err != nil {
 			fmt.Println("Error creating connection:", err)
-			return
+			return err
 		}
-
+		fmt.Println("ServerManager: Connection established.")
+		fmt.Println("ServerManager: Starting Event Listener and Sender goroutines.")
 		serv.WaitGroup.Go(func() {
 			newListener.EventListener()
 		})
@@ -322,12 +333,26 @@ func(serv *Manager) Disconnected(serverEvent ServerEvent) {
 		identEvent := serv.CreateIdentifyEvent()
 		serv.SendChan <- identEvent
 	}
+	return nil
+}
+
+//------------------------------------------------------------------------------------
+//     Stop
+//------------------------------------------------------------------------------------
+func(serv *Manager) Stop() {
+	close(serv.ServerChan)
+	close(serv.SendChan)
+	close(serv.EventHandler)
+	close(serv.HeartbeatChan)
+	close(serv.ListenerChan)
+	serv.Connection.Close()
+	serv.WaitGroup.Done()
 }
 
 //------------------------------------------------------------------------------------
 //     Server manager loop
 //------------------------------------------------------------------------------------
-func(serv *Manager) ServerManagerLoop(cancel context.CancelFunc) {
+func(serv *Manager) ServerManagerLoop() {
 	for {
 		select {
 
@@ -341,7 +366,8 @@ func(serv *Manager) ServerManagerLoop(cancel context.CancelFunc) {
 
 			case 2:
 				fmt.Println("ServerManager: Sequence number received.")
-				serv.Sequence = *serverEvent.Data.(*int)
+				sequence := serverEvent.Data.(int)
+				serv.Sequence = &sequence
 
 			case 3:
 				fmt.Println("ServerManager: Resume URL received.")
@@ -351,26 +377,24 @@ func(serv *Manager) ServerManagerLoop(cancel context.CancelFunc) {
 				fmt.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
 				fmt.Println("ServerManager: Session invalidation received.")
 				fmt.Println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-				serv.Disconnected(serverEvent)
+				err := serv.Disconnected(serverEvent)
+				if err != nil {
+					fmt.Println("ServerManager: Error handling disconnection:", err)
+					serv.Stop()
+					return
+				}
 
 			default:
 				fmt.Println("Unknown server event type:", serverEvent.Type)
 			}
 
 		case <-serv.Ctx.Done():
-			close(serv.ServerChan)
-			close(serv.SendChan)
-			close(serv.EventHandler)
-			close(serv.HeartbeatChan)
-			close(serv.ListenerChan)
-			serv.Connection.Close()
-			serv.WaitGroup.Done()
+			serv.Stop()
 			return
 
 		default:
 			time.Sleep(40*time.Millisecond)
 		}
-
 	}
 }
 
@@ -384,15 +408,17 @@ func(serv *Manager) ServerManager() {
 	err := serv.CreateConnection("wss://gateway.discord.gg/?v=10&encoding=json")
 	if err != nil {
 		fmt.Println("ServerManager: Error creating connection:", err)
+		return
 	}
 
 	//-----------------------------------------
 	//			Start Go routines
 	//-----------------------------------------
+	serv.StartGoRoutines()
+	
 	fmt.Println("ServerManager: Sending identify event...")
 	serv.SendChan <- serv.CreateIdentifyEvent()
-
 	fmt.Println("ServerManager: Identify event sent.")
 
-	
+	serv.ServerManagerLoop()
 }
