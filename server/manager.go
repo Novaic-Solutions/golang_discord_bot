@@ -103,7 +103,7 @@ func NewManager(ctx context.Context, wg *sync.WaitGroup) *Manager {
 func CheckErrorCode(err *websocket.CloseError) ServerEvent {
 	fmt.Println("CheckErrorCode: Received close error with code:", err.Code)
 	switch err.Code {
-	case 4000,4001,4002,4003,4005,4007,4008,4009:
+	case 1006,4000,4001,4002,4003,4005,4007,4008,4009:
 		return ServerEvent{Type: 4, Data: true}
 	case 4004,4010,4011,4012,4013,4014:
 		return ServerEvent{Type: 4, Data: false}
@@ -249,12 +249,10 @@ func(serv *Manager) StopRoutines() {
 	totalStops := 0
 
 	for totalStops < 3 {
-		select {
-		case event := <-serv.ServerChan:
-			if event.Type == 5 {
-				fmt.Println("ServerManager: Routine stopped:", event.Data.(string))
-				totalStops++
-			}
+		event := <-serv.ServerChan
+		if event.Type == 5 {
+			fmt.Println("ServerManager: Routine stopped:", event.Data.(string))
+			totalStops++
 		}
 	}
 }
