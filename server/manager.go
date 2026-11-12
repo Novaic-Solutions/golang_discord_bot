@@ -64,7 +64,7 @@ type Manager struct {
 
 //-------------------------
 func NewManager(ctx context.Context, wg *sync.WaitGroup) *Manager {
-	token := "MTU2MDQ5NjUzMjIzMzUyNzM4Ng.GNLrWG.vr-8dNThWquA3p5Xc7tDUlVQs_Y_UCrHl3qDb8e"
+	token := ""
 	sequence := new(int)
 	sessionId := ""
 	resumeUrl := ""
