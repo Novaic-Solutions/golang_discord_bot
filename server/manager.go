@@ -64,7 +64,7 @@ type Manager struct {
 
 //-------------------------
 func NewManager(ctx context.Context, wg *sync.WaitGroup) *Manager {
-	token := ""
+	token := "MTU2MDQ5NjUzMjIzMzUyNzM4Ng.GNLrWG.vr-8dNThWquA3p5Xc7tDUlVQs_Y_UCrHl3qDb8e"
 	sequence := new(int)
 	sessionId := ""
 	resumeUrl := ""
@@ -150,7 +150,8 @@ func(man *Manager) CreateIdentifyEvent() OutgoingMessage {
 //------------------------------------------------------------------------------------
 func(man *Manager) CreateConnection(url string) error {
 	fmt.Println("CreateConnection: Creating connection to the gateway...")
-
+	//header := http.Header{}
+	//header.Add("accept-encoding", "zlib")
 	gatewayURL := url
 	connection, _, err := websocket.DefaultDialer.Dial(gatewayURL, nil)
 	if err != nil {
