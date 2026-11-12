@@ -22,7 +22,15 @@ type Sender struct {
 	Connection *websocket.Conn
 	SendChan <-chan OutgoingMessage
 	ServerChan chan<- ServerEvent
+	LoggerChan chan<- LoggerEvent
 	Ctx context.Context
+}
+
+func (sender *Sender) Log(level, message string) {
+	sender.LoggerChan <- LoggerEvent{
+		Level:   level,
+		Message: message,
+	}
 }
 
 //------------------------------------------------------------------------------------
@@ -34,34 +42,34 @@ func (sender *Sender) SendMessage() {
 		select {
 
 		case <-sender.Ctx.Done():
-			fmt.Println("SendMessage: Context done, exiting.")
+			sender.Log("INFO", "SendMessage: Context done, exiting.")
 			return
 
 		case outMsg := <-sender.SendChan:
 			
 			if outMsg.Type == "cancel" {
-				fmt.Println("SendMessage: Cancel message received.")
+				sender.Log("INFO", "SendMessage: Cancel message received.")
 				sender.ServerChan <- ServerEvent{Type: 5, Data: "Sender"} // notify server manager that sender stopped
 				return
 			}
 
-			fmt.Println("SendMessage: Sending message:", string(outMsg.Data))
+			sender.Log("INFO", fmt.Sprintf("SendMessage: Sending message: %s", string(outMsg.Data)))
 			sender.WriteMutex.Lock()
 			err := sender.Connection.WriteMessage(websocket.TextMessage, outMsg.Data)
 			sender.WriteMutex.Unlock()
 			
 			if err != nil {
-				fmt.Println("SendMessage: Error writing message:", err)
+				sender.Log("ERROR", fmt.Sprintf("SendMessage: Error writing message: %v", err))
 
 				if err, ok := err.(*websocket.CloseError); ok {
-					fmt.Println("SendMessage: WebSocket close error code:", err.Code, "text:", err.Text)
+					sender.Log("ERROR", fmt.Sprintf("SendMessage: WebSocket close error code: %v text: %v", err.Code, err.Text))
 					sender.ServerChan <- CheckErrorCode(err)
 				}
 				
 				time.Sleep(time.Millisecond * 50)
 			}
 
-			fmt.Println("SendMessage: Message sent successfully.")
+			sender.Log("INFO", "SendMessage: Message sent successfully.")
 		default:
 			time.Sleep(time.Millisecond * 50)
 		}

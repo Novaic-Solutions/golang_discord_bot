@@ -14,7 +14,15 @@ type IncomingEvent struct {
 
 type Handler struct {
 	IncomingEvents <-chan IncomingEvent
+	LoggerChan chan<- LoggerEvent
 	Context context.Context
+}
+
+func (handler *Handler) Log(level, message string) {
+	handler.LoggerChan <- LoggerEvent{
+		Level:   level,
+		Message: message,
+	}
 }
 
 //------------------------------------------------------------------------------------
@@ -25,7 +33,7 @@ func(handler *Handler) EventHandler() {
 	for {
 		select {
 		case <-handler.Context.Done():
-			fmt.Println("EventHandler: Context done, exiting.")
+			handler.Log("INFO", "EventHandler: Context cancelled, stopping event handler loop.")
 			return
 		
 		case event := <-handler.IncomingEvents:

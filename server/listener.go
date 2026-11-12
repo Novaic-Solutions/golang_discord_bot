@@ -3,7 +3,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -32,9 +31,17 @@ type Listener struct {
 	Ctx           context.Context
 	ListenerChan  <-chan ListenerEvent
 	EventHandler  chan<- IncomingEvent
+	LoggerChan   chan<- LoggerEvent
 	HeartbeatChan chan<- HeartbeatEvent
 	SendChan      chan<- OutgoingMessage
 	ServerChan    chan<- ServerEvent
+}
+
+func (listener *Listener) Log(level, message string) {
+	listener.LoggerChan <- LoggerEvent{
+		Level:   level,
+		Message: message,
+	}
 }
 
 //------------------------------------------------------------------------------------
@@ -49,12 +56,12 @@ func(listener *Listener) EventListener() {
 		select {
 
 		case <-listener.Ctx.Done():
-			fmt.Println("EventListener: Context cancelled, stopping event reception.")
+			listener.Log("INFO", "EventListener: Context cancelled, stopping event reception.")
 			return
 
 		case listenerEvent := <-listener.ListenerChan:
 			if listenerEvent.Type == 1 {
-				fmt.Println("EventListener: Stop looping message received.")
+				listener.Log("INFO", "EventListener: Stop looping message received.")
 				listener.ServerChan <- ServerEvent{Type: 5, Data: "Listener"} // notify server manager that listener stopped
 				return
 			}
@@ -65,17 +72,17 @@ func(listener *Listener) EventListener() {
 			_, msg, err := listener.Connection.ReadMessage()
 			if err != nil {
 				if err, ok := err.(*websocket.CloseError); ok {
-					fmt.Println("EventListener: WebSocket close error received:", err)
+					listener.Log("ERROR", fmt.Sprintf("EventListener: WebSocket close error received: %v", err))
 					listener.ServerChan <- CheckErrorCode(err)
 				}
 				time.Sleep(5 * time.Second)
 				continue
 			}
-			fmt.Println("EventListener: Message received:", string(msg))
+			listener.Log("INFO", fmt.Sprintf("EventListener: Message received: %s", string(msg)))
 
 			err = json.Unmarshal(msg, &message)
 			if err != nil {
-				log.Println("Error unmarshaling JSON:", err)
+				listener.Log("ERROR", fmt.Sprintf("EventListener: Error unmarshaling JSON: %v", err))
 				time.Sleep(5 * time.Second)
 				continue
 			}
@@ -83,15 +90,15 @@ func(listener *Listener) EventListener() {
 			switch message.Op {
 
 			case 11:
-				fmt.Println("EventListener: Heartbeat ACK received.")
+				listener.Log("INFO", "EventListener: Heartbeat ACK received.")
 				listener.HeartbeatChan <- HeartbeatEvent{Type: 2}
 
 			case 10:
-				fmt.Println("EventListener: Hello event received.")
+				listener.Log("INFO", "EventListener: Hello event received.")
 				helloEvent := events.HelloEvent{}
 				err := json.Unmarshal(*message.D, &helloEvent)
 				if err != nil {
-					log.Println("Error unmarshaling Hello event:", err)
+					listener.Log("ERROR", fmt.Sprintf("EventListener: Error unmarshaling Hello event: %v", err))
 					return
 				}
 				// tell heartbeat loop to set interval based on the hello event's heartbeat interval
@@ -99,39 +106,39 @@ func(listener *Listener) EventListener() {
 				listener.HeartbeatChan <- HeartbeatEvent{Type: 1}
 
 			case 9:
-				fmt.Println("EventListener: Invalid session received.")
+				listener.Log("WARNING", "EventListener: Invalid session received.")
 				listener.ServerChan <- ServerEvent{Type: 4, Data: false}
 
 			case 7:
-				fmt.Println("EventListener: Reconnect requested.")
+				listener.Log("INFO", "EventListener: Reconnect requested.")
 				listener.ServerChan <- ServerEvent{Type: 4, Data: true}
 
 			case 1:
-				fmt.Println("EventListener: Heartbeat request received.")
+				listener.Log("INFO", "EventListener: Heartbeat request received.")
 				listener.HeartbeatChan <- HeartbeatEvent{Type: 1}
 
 			case 0:
 				listener.ServerChan <- ServerEvent{Type: 2, Data: *message.S}
 				if *message.T == "READY" {
-					fmt.Println("EventListener: READY event processing started.")
+					listener.Log("INFO", "EventListener: READY event processing started.")
 					readyEvent := events.ReadyEvent{}
 					err := json.Unmarshal(*message.D, &readyEvent)
 					if err != nil {
-						log.Println("Error unmarshaling READY event:", err)
+						listener.Log("ERROR", fmt.Sprintf("EventListener: Error unmarshaling READY event: %v", err))
 						return
 					}
-					fmt.Println("EventListener: READY event received.")
-					fmt.Println("EventListener: Sending session ID and resume URL to server manager.")
+					listener.Log("INFO", "EventListener: READY event received.")
+					listener.Log("INFO", "EventListener: Sending session ID and resume URL to server manager.")
 					listener.ServerChan <- ServerEvent{Type: 1, Data: readyEvent.Session_id}
 					listener.ServerChan <- ServerEvent{Type: 3, Data: readyEvent.Resume_gateway_url}
 
 				} else {
-					fmt.Println("EventListener: Dispatch event received:", *message.T)
+					listener.Log("INFO", fmt.Sprintf("EventListener: Dispatch event received: %s", *message.T))
 					listener.EventHandler <- IncomingEvent{Type: *message.T, Data: message}
 				}
 
 			default:
-				fmt.Println("EventListener: Unknown opcode received:", message.Op)
+				listener.Log("WARNING", fmt.Sprintf("EventListener: Unknown opcode received: %v", message.Op))
 				continue
 			}
 		
