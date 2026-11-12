@@ -36,10 +36,10 @@ func NewLogger(ctx context.Context, eventChan chan LoggerEvent) *Logger {
 		Compress:   true,  // Enable compression
 	}
 
-	multiWriter := slog.NewJSONHandler(
+	multiWriter := slog.NewTextHandler(
 		io.MultiWriter(os.Stdout, logRotator),
 		&slog.HandlerOptions{
-			AddSource: true,
+			AddSource: false,
 			Level:     slog.LevelInfo,
 		},
 	)
