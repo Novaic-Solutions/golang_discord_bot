@@ -38,7 +38,7 @@ func(handler *Handler) EventHandler() {
 		
 		case event := <-handler.IncomingEvents:
 			// Process incoming events here
-			fmt.Println("EventHandler: Received event:", event)
+			handler.Log("INFO", fmt.Sprintf("EventHandler: Received event: %+v", event))
 		
 		default:
 			time.Sleep(time.Millisecond * 50)

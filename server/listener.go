@@ -86,7 +86,9 @@ func(listener *Listener) EventListener() {
 				time.Sleep(5 * time.Second)
 				continue
 			}
-
+			//----------------------------------------------
+			// Handle op codes from the gateway payload
+			//----------------------------------------------
 			switch message.Op {
 
 			case 11:
@@ -117,8 +119,16 @@ func(listener *Listener) EventListener() {
 				listener.Log("INFO", "EventListener: Heartbeat request received.")
 				listener.HeartbeatChan <- HeartbeatEvent{Type: 1}
 
+			//----------------------------------------------
+			// Handle dispatch events (opcode 0)
+			//----------------------------------------------
 			case 0:
 				listener.ServerChan <- ServerEvent{Type: 2, Data: *message.S}
+				//----------------------------------------------
+				// Handle READY dispatch event specifically
+				// because this is used for the connection
+				// establishment and resumption of the session
+				//----------------------------------------------
 				if *message.T == "READY" {
 					listener.Log("INFO", "EventListener: READY event processing started.")
 					readyEvent := events.ReadyEvent{}
@@ -127,8 +137,8 @@ func(listener *Listener) EventListener() {
 						listener.Log("ERROR", fmt.Sprintf("EventListener: Error unmarshaling READY event: %v", err))
 						return
 					}
-					listener.Log("INFO", "EventListener: READY event received.")
-					listener.Log("INFO", "EventListener: Sending session ID and resume URL to server manager.")
+
+					listener.Log("INFO", "EventListener: READY event received. Sending session ID and resume URL to server manager.")
 					listener.ServerChan <- ServerEvent{Type: 1, Data: readyEvent.Session_id}
 					listener.ServerChan <- ServerEvent{Type: 3, Data: readyEvent.Resume_gateway_url}
 
