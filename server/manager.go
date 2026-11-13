@@ -231,6 +231,7 @@ func(serv *Manager) StartGoRoutines() {
 		Context: serv.Ctx,
 		Sequence: serv.Sequence,
 		HeartbeatChan: serv.HeartbeatChan,
+		ServerChan: serv.ServerChan,
 		SendChan: serv.SendChan,
 		LoggerChan: serv.LoggerChan,
 	}
