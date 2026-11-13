@@ -83,8 +83,11 @@ func(hbeatloop *HeartbeatLoop) HeartBeat() {
 			case 3:
 				hbeatloop.Log("INFO", "HeartBeat: Reset received.")
 				hbeatloop.LastInterval = time.Time{}
+				hbeatloop.Log("INFO", "HeartBeat: Last interval reset.")
 				hbeatloop.NextInterval = time.Time{}
+				hbeatloop.Log("INFO", "HeartBeat: Next interval reset.")
 				heartbeatAck = false
+				hbeatloop.Log("INFO", "HeartBeat: Heartbeat ACK reset.")
 				hbeatloop.ServerChan <- ServerEvent{Type: 5, Data: "Heartbeat"} // notify server manager that heartbeat stopped
 				hbeatloop.Log("INFO", "HeartBeat: Heartbeat loop reset.")
 			
