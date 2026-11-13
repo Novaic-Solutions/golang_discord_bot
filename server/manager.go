@@ -77,9 +77,9 @@ func NewManager(ctx context.Context, wg *sync.WaitGroup) *Manager {
 	// heartbeat channel
 	heartbeatChan := make(chan HeartbeatEvent, 20)
 	// listener event channel
-	listenerChan := make(chan ListenerEvent, 1)
+	listenerChan := make(chan ListenerEvent, 20)
 	// server manager chan
-	serverChan := make(chan ServerEvent, 5)
+	serverChan := make(chan ServerEvent, 20)
 
 	return &Manager{
 		Ctx: ctx,
