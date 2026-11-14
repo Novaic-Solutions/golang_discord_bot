@@ -151,7 +151,7 @@ func(listener *Listener) EventListener() {
 				listener.Log("WARNING", fmt.Sprintf("EventListener: Unknown opcode received: %v", message.Op))
 				continue
 			}
-		
+
 			time.Sleep(time.Millisecond * 50)
 			continue
 		}

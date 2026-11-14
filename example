@@ -1,0 +1,170 @@
+
+
+
+
+
+func (sesh *Session) Open() error {
+	sesh.log(LogInformational, "called")
+
+	var err error
+
+	// Prevent Open or other major Session functions from
+	// being called while Open is still running.
+	sesh.Lock()
+	defer sesh.Unlock()
+
+	// If the websock is already open, bail out here.
+	if sesh.wsConn != nil {
+		return ErrWSAlreadyOpen
+	}
+
+	sequence := atomic.LoadInt64(sesh.sequence)
+
+	var gateway string
+	// Get the gateway to use for the Websocket connection
+	if sequence != 0 && sesh.sessionID != "" && sesh.resumeGatewayURL != "" {
+		sesh.log(LogDebug, "using resume gateway %s", sesh.resumeGatewayURL)
+		gateway = sesh.resumeGatewayURL
+	} else {
+		if sesh.gateway == "" {
+			sesh.gateway, err = sesh.Gateway()
+			if err != nil {
+				return err
+			}
+		}
+		gateway = sesh.gateway
+	}
+
+	// Add the version and encoding to the URL
+	gateway += "?v=" + APIVersion + "&encoding=json"
+
+	// Connect to the Gateway
+	sesh.log(LogInformational, "connecting to gateway %s", gateway)
+	header := http.Header{}
+	header.Add("accept-encoding", "zlib")
+	sesh.wsConn, _, err = sesh.Dialer.Dial(gateway, header)
+	if err != nil {
+		sesh.log(LogError, "error connecting to gateway %s, %s", sesh.gateway, err)
+		sesh.gateway = "" // clear cached gateway
+		sesh.wsConn = nil // Just to be safe.
+		return err
+	}
+
+	sesh.wsConn.SetCloseHandler(func(code int, text string) error {
+		return nil
+	})
+
+	defer func() {
+		// because of this, all code below must set err to the error
+		// when exiting with an error :)  Maybe someone has a better
+		// way :)
+		if err != nil {
+			sesh.wsConn.Close()
+			sesh.wsConn = nil
+		}
+	}()
+
+	// The first response from Discord should be an Op 10 (Hello) Packet.
+	// When processed by onEvent the heartbeat goroutine will be started.
+	mt, m, err := sesh.wsConn.ReadMessage()
+	if err != nil {
+		return err
+	}
+	e, err := sesh.onEvent(mt, m)
+	if err != nil {
+		return err
+	}
+	if e.Operation != 10 {
+		err = fmt.Errorf("expecting Op 10, got Op %d instead", e.Operation)
+		return err
+	}
+	sesh.log(LogInformational, "Op 10 Hello Packet received from Discord")
+	sesh.LastHeartbeatAck = time.Now().UTC()
+	var h helloOp
+	if err = json.Unmarshal(e.RawData, &h); err != nil {
+		err = fmt.Errorf("error unmarshalling helloOp, %s", err)
+		return err
+	}
+
+	// Now we send either an Op 2 Identity if this is a brand new
+	// connection or Op 6 Resume if we are resuming an existing connection.
+	if sesh.sessionID == "" && sequence == 0 {
+
+		// Send Op 2 Identity Packet
+		err = sesh.identify()
+		if err != nil {
+			err = fmt.Errorf("error sending identify packet to gateway, %s, %s", sesh.gateway, err)
+			return err
+		}
+
+	} else {
+
+		// Send Op 6 Resume Packet
+		p := resumePacket{}
+		p.Op = 6
+		p.Data.Token = sesh.Token
+		p.Data.SessionID = sesh.sessionID
+		p.Data.Sequence = sequence
+
+		sesh.log(LogInformational, "sending resume packet to gateway")
+		sesh.wsMutex.Lock()
+		err = sesh.wsConn.WriteJSON(p)
+		sesh.wsMutex.Unlock()
+		if err != nil {
+			err = fmt.Errorf("error sending gateway resume packet, %s, %s", sesh.gateway, err)
+			return err
+		}
+
+	}
+
+	// A basic state is a hard requirement for Voice.
+	// We create it here so the below READY/RESUMED packet can populate
+	// the state :)
+	// XXX: Move to New() func?
+	if sesh.State == nil {
+		state := NewState()
+		state.TrackChannels = false
+		state.TrackEmojis = false
+		state.TrackMembers = false
+		state.TrackRoles = false
+		state.TrackVoice = false
+		sesh.State = state
+	}
+
+	// Now Discord should send us a READY or RESUMED packet.
+	mt, m, err = sesh.wsConn.ReadMessage()
+	if err != nil {
+		return err
+	}
+	e, err = sesh.onEvent(mt, m)
+	if err != nil {
+		return err
+	}
+	if e.Type != `READY` && e.Type != `RESUMED` {
+		// This is not fatal, but it does not follow their API documentation.
+		sesh.log(LogWarning, "Expected READY/RESUMED, instead got:\n%#v\n", e)
+	}
+	sesh.log(LogInformational, "First Packet:\n%#v\n", e)
+
+	sesh.log(LogInformational, "We are now connected to Discord, emitting connect event")
+	sesh.handleEvent(connectEventType, &Connect{})
+
+	// A VoiceConnections map is a hard requirement for Voice.
+	// XXX: can this be moved to when opening a voice connection?
+	if sesh.VoiceConnections == nil {
+		sesh.log(LogInformational, "creating new VoiceConnections map")
+		sesh.VoiceConnections = make(map[string]*VoiceConnection)
+	}
+
+	// Create listening chan outside of listen, as it needs to happen inside the
+	// mutex lock and needs to exist before calling heartbeat and listen
+	// go rountinesesh.
+	sesh.listening = make(chan interface{})
+
+	// Start sending heartbeats and reading messages from Discord.
+	go sesh.heartbeat(sesh.wsConn, sesh.listening, h.HeartbeatInterval)
+	go sesh.listen(sesh.wsConn, sesh.listening)
+
+	sesh.log(LogInformational, "exiting")
+	return nil
+}

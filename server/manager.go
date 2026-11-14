@@ -69,30 +69,18 @@ func NewManager(ctx context.Context, wg *sync.WaitGroup) *Manager {
 	sessionId := ""
 	resumeUrl := ""
 
-	writeMutex := new(sync.Mutex)
-	// outbound message channel for sending messages to the server
-	sendChan := make(chan OutgoingMessage, 100)
-	// inbound dispatch events channel
-	eventHandler := make(chan IncomingEvent, 100)
-	// heartbeat channel
-	heartbeatChan := make(chan HeartbeatEvent, 20)
-	// listener event channel
-	listenerChan := make(chan ListenerEvent, 20)
-	// server manager chan
-	serverChan := make(chan ServerEvent, 20)
-
 	return &Manager{
 		Ctx: ctx,
 		Token: token,
 		Sequence: sequence,
 		SessionId: sessionId,
 		ResumeUrl: resumeUrl,
-		SendChan: sendChan,
-		EventHandler: eventHandler,
-		HeartbeatChan: heartbeatChan,
-		ListenerChan: listenerChan,
-		ServerChan: serverChan,
-		Mutex: writeMutex,
+		SendChan: make(chan OutgoingMessage, 100),
+		EventHandler: make(chan IncomingEvent, 100),
+		HeartbeatChan: make(chan HeartbeatEvent, 20),
+		ListenerChan:  make(chan ListenerEvent, 20),
+		ServerChan: make(chan ServerEvent, 20),
+		Mutex: new(sync.Mutex),
 		WaitGroup: wg,
 		LoggerChan: make(chan LoggerEvent, 100),
 	}
@@ -187,7 +175,6 @@ func(man *Manager) Resume() error {
 
 	return nil
 }
-
 
 func(serv *Manager) Log(level, message string) {
 	serv.LoggerChan <- LoggerEvent{
@@ -354,6 +341,7 @@ func(serv *Manager) Disconnected(serverEvent ServerEvent) error {
 		identEvent := serv.CreateIdentifyEvent()
 		serv.SendChan <- identEvent
 	}
+
 	return nil
 }
 
