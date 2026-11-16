@@ -11,14 +11,14 @@ package events
 // Request Channel Info      -> 43   - Sent by the client to request information about a specific channel
 
 type SendIdentify struct {
-	Token           *string             `json:"token,omitempty"`
-	Properties      *IdentifyConnection `json:"properties,omitempty"`
-	Comparess       *bool               `json:"compress,omitempty"`
-	Large_threshold *int                `json:"large_threshold,omitempty"`
+	Token           string             `json:"token,omitempty"`
+	Properties      IdentifyConnection `json:"properties,omitempty"`
+	Comparess       bool               `json:"compress,omitempty"`
+	Large_threshold int                `json:"large_threshold,omitempty"`
 	Shard           *[]int              `json:"shard,omitempty"`
-	Presence        *SendUpdatePresence `json:"presence,omitempty"`
-	Intents         *int                `json:"intents,omitempty"`
-	Capabilities    *int                `json:"capabilities,omitempty"`
+	Presence        SendUpdatePresence `json:"presence,omitempty"`
+	Intents         int                `json:"intents,omitempty"`
+	Capabilities    int                `json:"capabilities,omitempty"`
 }
 
 type SendResume struct {
