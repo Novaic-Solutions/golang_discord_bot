@@ -126,6 +126,112 @@ func (sesh *Session) OpenWS() error {
 		}
 	}()
 
+	//------------------------------------------------------
+	// The first response from Discord 
+	// should be an Op 10 (Hello) Packet.
+	// When processed by onEvent the heartbeat 
+	// goroutine will be started.
+	//------------------------------------------------------
+	mt, m, err := sesh.Conn.ReadMessage()
+	if err != nil {
+		return err
+	}
+	e, err := sesh.onEvent(mt, m)
+	if err != nil {
+		return err
+	}
+	if e.Operation != 10 {
+		err = fmt.Errorf("expecting Op 10, got Op %d instead", e.Operation)
+		return err
+	}
+	sesh.SendLogEvent("info", "Op 10 Hello Packet received from Discord")
+	sesh.LastHeartbeatAck = time.Now().UTC()
+	var h helloOp
+	if err = json.Unmarshal(e.RawData, &h); err != nil {
+		err = fmt.Errorf("error unmarshalling helloOp, %s", err)
+		return err
+	}
+
+	//------------------------------------------------------
+	// Now we send either an Op 2 Identity 
+	// if this is a brand new
+	// connection or Op 6 Resume if we are resuming 
+	// an existing connection.
+	//------------------------------------------------------
+	if sesh.SessionID == "" && sequence == 0 {
+
+		// Send Op 2 Identity Packet
+		err = sesh.identify()
+		if err != nil {
+			err = fmt.Errorf("error sending identify packet to gateway, %s, %s", sesh.Gateway, err)
+			return err
+		}
+
+	} else {
+
+		// Send Op 6 Resume Packet
+		p := resumePacket{}
+		p.Op = 6
+		p.Data.Token = sesh.Token
+		p.Data.SessionID = sesh.SessionID
+		p.Data.Sequence = sequence
+
+		sesh.SendLogEvent("info", "sending resume packet to gateway")
+		sesh.Lock()
+		err = sesh.Conn.WriteJSON(p)
+		sesh.Unlock()
+		if err != nil {
+			err = fmt.Errorf("error sending gateway resume packet, %s, %s", sesh.Gateway, err)
+			return err
+		}
+
+	}
+
+	//------------------------------------------------------
+	// Now Discord should send us a READY or RESUMED packet.
+	//------------------------------------------------------
+	mt, m, err = s.wsConn.ReadMessage()
+	if err != nil {
+		return err
+	}
+	e, err = s.onEvent(mt, m)
+	if err != nil {
+		return err
+	}
+	if e.Type != `READY` && e.Type != `RESUMED` {
+		// This is not fatal, but it does not follow their API documentation.
+		s.log(LogWarning, "Expected READY/RESUMED, instead got:\n%#v\n", e)
+	}
+	s.log(LogInformational, "First Packet:\n%#v\n", e)
+
+	s.log(LogInformational, "We are now connected to Discord, emitting connect event")
+	s.handleEvent(connectEventType, &Connect{})
+
+	//------------------------------------------------------
+	// A VoiceConnections map is a hard requirement for Voice.
+	// XXX: can this be moved to when opening a voice connection?
+	//------------------------------------------------------
+	if s.VoiceConnections == nil {
+		s.log(LogInformational, "creating new VoiceConnections map")
+		s.VoiceConnections = make(map[string]*VoiceConnection)
+	}
+
+	//------------------------------------------------------
+	// Create listening chan outside of listen, as it needs to happen inside the
+	// mutex lock and needs to exist before calling heartbeat and listen
+	// go rountines.
+	//------------------------------------------------------
+	s.listening = make(chan interface{})
+
+	//------------------------------------------------------v
+	// Start sending heartbeats and reading messages from Discord.
+	//------------------------------------------------------
+	go s.heartbeat(s.wsConn, s.listening, h.HeartbeatInterval)
+	go s.listen(s.wsConn, s.listening)
+
+	s.log(LogInformational, "exiting")
+	return nil
+
 
 
 }
