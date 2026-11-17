@@ -86,10 +86,7 @@ func (sesh *Session) OpenWS() error {
 		gateway = sesh.ResumeGatewayUrl
 	} else {
 		if sesh.Gateway == "" {
-			sesh.Gateway, err = sesh.Gateway()
-			if err != nil {
-				return err
-			}
+			sesh.Gateway = "wss://gateway.discord.gg/?v=10&encoding=json"
 		}
 
 		gateway = sesh.Gateway
@@ -129,6 +126,6 @@ func (sesh *Session) OpenWS() error {
 		}
 	}()
 
-	
+
 
 }
