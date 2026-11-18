@@ -36,6 +36,9 @@ type Session struct {
 	Conn   *websocket.Conn
 
 	LoggerChannel chan LoggerEvent
+	ListenerChannel chan ListenerEvent
+	SendChannel chan OutgoingMessage
+	HeartbeatChannel chan HeartbeatEvent
 
 	Sequence *int
 	ResumeGatewayUrl string
@@ -132,11 +135,11 @@ func (sesh *Session) OpenWS() error {
 	// When processed by onEvent the heartbeat 
 	// goroutine will be started.
 	//------------------------------------------------------
-	mt, m, err := sesh.Conn.ReadMessage()
+	mt, message, err := sesh.Conn.ReadMessage()
 	if err != nil {
 		return err
 	}
-	e, err := sesh.onEvent(mt, m)
+	e, err := sesh.onEvent(mt, message)
 	if err != nil {
 		return err
 	}
@@ -190,7 +193,7 @@ func (sesh *Session) OpenWS() error {
 	//------------------------------------------------------
 	// Now Discord should send us a READY or RESUMED packet.
 	//------------------------------------------------------
-	mt, m, err = s.wsConn.ReadMessage()
+	mt, m, err = sesh.wsConn.ReadMessage()
 	if err != nil {
 		return err
 	}

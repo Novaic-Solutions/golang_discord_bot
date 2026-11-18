@@ -25,41 +25,41 @@ type ListenerEvent struct {
 	Data any
 }
 
-//---------------
-type Listener struct {
-	Connection    *websocket.Conn
-	Ctx           context.Context
-	ListenerChan  <-chan ListenerEvent
-	EventHandler  chan<- IncomingEvent
-	LoggerChan   chan<- LoggerEvent
-	HeartbeatChan chan<- HeartbeatEvent
-	SendChan      chan<- OutgoingMessage
-	ServerChan    chan<- ServerEvent
-}
+// //---------------
+// type Listener struct {
+// 	Connection    *websocket.Conn
+// 	Ctx           context.Context
+// 	ListenerChan  <-chan ListenerEvent
+// 	EventHandler  chan<- IncomingEvent
+// 	LoggerChan   chan<- LoggerEvent
+// 	HeartbeatChan chan<- HeartbeatEvent
+// 	SendChan      chan<- OutgoingMessage
+// 	ServerChan    chan<- ServerEvent
+// }
 
-func (listener *Listener) Log(level, message string) {
-	listener.LoggerChan <- LoggerEvent{
-		Level:   level,
-		Message: message,
-	}
-}
+// func (listener *Listener) Log(level, message string) {
+// 	listener.LoggerChan <- LoggerEvent{
+// 		Level:   level,
+// 		Message: message,
+// 	}
+// }
 
 //------------------------------------------------------------------------------------
 //     Event listener loop
 //     Listens for incoming events and passes them to the event handler.
 //------------------------------------------------------------------------------------
-func(listener *Listener) EventListener() {
+func(sesh *Session) EventListener(ctx context.Context, listenerChan <-chan ListenerEvent) {
 	// loop over all incoming events from the WebSocketConnection
 	//    - Switch to check the op codes 
 	//    - Pass dispatch events (opcode 0) to the event handler
 	for {
 		select {
 
-		case <-listener.Ctx.Done():
-			listener.Log("INFO", "EventListener: Context cancelled, stopping event reception.")
+		case <-ctx.Done():
+			sesh.SendLogEvent("info", "EventListener: Context cancelled, stopping event reception.")
 			return
 
-		case listenerEvent := <-listener.ListenerChan:
+		case listenerEvent := <-listenerChan:
 			if listenerEvent.Type == 1 {
 				listener.Log("INFO", "EventListener: Stop looping message received.")
 				listener.ServerChan <- ServerEvent{Type: 5, Data: "Listener"} // notify server manager that listener stopped
