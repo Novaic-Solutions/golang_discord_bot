@@ -44,6 +44,40 @@ type ListenerEvent struct {
 // 	}
 // }
 
+func OnEvent(event []byte) {
+	// Handle incoming event
+	newEvent := new(GatewayPayload)
+	err := json.Unmarshal(event, &newEvent)
+	if err != nil {
+		fmt.Printf("OnEvent: Error unmarshaling event: %v\n", err)
+		return
+	}
+
+	switch newEvent.Op {
+	case 0:
+		// Dispatch event
+		fmt.Printf("OnEvent: Dispatch event received: %s\n", string(event))
+	case 1:
+		// Heartbeat
+		fmt.Println("OnEvent: Heartbeat received")
+	case 7:
+		// Reconnect
+		fmt.Println("OnEvent: Reconnect received")
+	case 9:
+		// Invalid Session
+		fmt.Println("OnEvent: Invalid Session received")
+	case 10:
+		// Hello
+		fmt.Println("OnEvent: Hello received")
+	case 11:
+		// Heartbeat ACK
+		fmt.Println("OnEvent: Heartbeat ACK received")
+	default:
+		fmt.Printf("OnEvent: Unknown op code: %d\n", newEvent.Op)
+	}
+	
+}
+
 //------------------------------------------------------------------------------------
 //     Event listener loop
 //     Listens for incoming events and passes them to the event handler.
