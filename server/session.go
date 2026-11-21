@@ -123,7 +123,7 @@ func (sesh *Session) OpenWS() error {
 	// the websocket should an error occurs
 	//------------------------------------------------------
 	defer func() {
-		if sesh.Conn != nil {
+		if err != nil {
 			sesh.Conn.Close()
 			sesh.Conn = nil
 		}
