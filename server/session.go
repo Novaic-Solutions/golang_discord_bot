@@ -3,6 +3,8 @@ package server
 import (
 	"sync"
 	"time"
+	"fmt"
+	"encoding/json"
 
 	"errors"
 	"sync/atomic"
@@ -29,7 +31,7 @@ type Session struct {
 
 	status int32
 
-	LastHeartbeatInterval time.Time
+	LastHeartbeatAck time.Time
 	NextHeartbeatInterval time.Time
 
 	Dialer *websocket.Dialer
@@ -46,6 +48,17 @@ type Session struct {
 	SessionID string
 	socketMutex sync.Mutex
 }
+
+
+type ResumeEvent struct {
+	Op   int `json:"op"`
+	Data struct {
+		Token     string `json:"token"`
+		SessionID string `json:"session_id"`
+		Sequence  int64  `json:"seq"`
+	} `json:"d"`
+}
+
 
 //-----------------------------------------------------------------------------
 //      Send log event
@@ -139,18 +152,19 @@ func (sesh *Session) OpenWS() error {
 	if err != nil {
 		return err
 	}
-	e, err := sesh.onEvent(mt, message)
+
+	eventObj, err := sesh.OnEvent(message)
 	if err != nil {
 		return err
 	}
-	if e.Operation != 10 {
-		err = fmt.Errorf("expecting Op 10, got Op %d instead", e.Operation)
+	if eventObj.Op != 10 {
+		err = fmt.Errorf("expecting Op 10, got Op %d instead", eventObj.Op)
 		return err
 	}
 	sesh.SendLogEvent("info", "Op 10 Hello Packet received from Discord")
 	sesh.LastHeartbeatAck = time.Now().UTC()
 	var h helloOp
-	if err = json.Unmarshal(e.RawData, &h); err != nil {
+	if err = json.Unmarshal(message, &h); err != nil {
 		err = fmt.Errorf("error unmarshalling helloOp, %s", err)
 		return err
 	}
