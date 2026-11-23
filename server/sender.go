@@ -17,59 +17,43 @@ type OutgoingMessage struct {
 	Data  []byte
 }
 
-type Sender struct {
-	WriteMutex *sync.Mutex
-	Connection *websocket.Conn
-	SendChan <-chan OutgoingMessage
-	ServerChan chan<- ServerEvent
-	LoggerChan chan<- LoggerEvent
-	Ctx context.Context
-}
-
-func (sender *Sender) Log(level, message string) {
-	sender.LoggerChan <- LoggerEvent{
-		Level:   level,
-		Message: message,
-	}
-}
-
 //------------------------------------------------------------------------------------
 //     Sends outgoing messages to the server through the WebSocket connection.
 //------------------------------------------------------------------------------------
-func (sender *Sender) SendMessage() {
+func(sesh *Session) SendMessage() {
 	// Get message objects off a channel to send them through the WebSocket connection
 	for {
 		select {
 
-		case <-sender.Ctx.Done():
-			sender.Log("INFO", "SendMessage: Context done, exiting.")
+		case <-sesh.Context.Done():
+			sesh.SendLogEvent("info", "SendMessage: Context done, exiting.")
 			return
 
-		case outMsg := <-sender.SendChan:
+		case outMsg := <-sesh.SendChannel:
 			
 			if outMsg.Type == "cancel" {
-				sender.Log("INFO", "SendMessage: Cancel message received.")
-				sender.ServerChan <- ServerEvent{Type: 5, Data: "Sender"} // notify server manager that sender stopped
+				sesh.SendLogEvent("info", "SendMessage: Cancel message received.")
+				sesh.HandlerChannel <- ServerEvent{Type: 5, Data: "Sender"} // notify server manager that sender stopped
 				return
 			}
 
-			sender.Log("INFO", fmt.Sprintf("SendMessage: Sending message: %s", string(outMsg.Data)))
-			sender.WriteMutex.Lock()
-			err := sender.Connection.WriteMessage(websocket.TextMessage, outMsg.Data)
-			sender.WriteMutex.Unlock()
+			sesh.SendLogEvent("info", fmt.Sprintf("SendMessage: Sending message: %s", string(outMsg.Data)))
+			sesh.socketMutex.Lock()
+			err := sesh.Conn.WriteMessage(websocket.TextMessage, outMsg.Data)
+			sesh.socketMutex.Unlock()
 			
 			if err != nil {
-				sender.Log("ERROR", fmt.Sprintf("SendMessage: Error writing message: %v", err))
+				sesh.SendLogEvent("error", fmt.Sprintf("SendMessage: Error writing message: %v", err))
 
 				if err, ok := err.(*websocket.CloseError); ok {
-					sender.Log("ERROR", fmt.Sprintf("SendMessage: WebSocket close error code: %v text: %v", err.Code, err.Text))
-					sender.ServerChan <- CheckErrorCode(err)
+					sesh.SendLogEvent("error", fmt.Sprintf("SendMessage: WebSocket close error code: %v text: %v", err.Code, err.Text))
+					sesh.HandlerChannel <- CheckErrorCode(err)
 				}
 				
 				time.Sleep(time.Millisecond * 50)
 			}
 
-			sender.Log("INFO", "SendMessage: Message sent successfully.")
+			sesh.SendLogEvent("info", "SendMessage: Message sent successfully.")
 		default:
 			time.Sleep(time.Millisecond * 50)
 		}

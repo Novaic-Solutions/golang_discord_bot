@@ -24,7 +24,6 @@ type Session struct {
 	sync.RWMutex
 
 	Token string
-
 	ShouldReconnectOnError bool
 
 	Identify events.SendIdentify
@@ -38,9 +37,8 @@ type Session struct {
 	Conn   *websocket.Conn
 
 	LoggerChannel chan LoggerEvent
-	ListenerChannel chan ListenerEvent
+	HandlerChannel chan IncomingEvent
 	SendChannel chan OutgoingMessage
-	HeartbeatChannel chan HeartbeatEvent
 
 	Sequence *int
 	ResumeGatewayUrl string
@@ -63,7 +61,7 @@ type ResumeEvent struct {
 //-----------------------------------------------------------------------------
 //      Send log event
 //-----------------------------------------------------------------------------
-func (sesh *Session) SendLogEvent(level, message string) {
+func(sesh *Session) SendLogEvent(level, message string) {
 	sesh.LoggerChannel <- LoggerEvent{
 		Level:   level,
 		Message: message,
@@ -74,7 +72,7 @@ func (sesh *Session) SendLogEvent(level, message string) {
 //      Create a websocket connection to Discord
 //      See: https://discord.com/developers/docs/topics/gateway#connecting
 //-----------------------------------------------------------------------------
-func (sesh *Session) OpenWS() error {
+func(sesh *Session) OpenWS() error {
 	sesh.SendLogEvent("info", "Opening WebSocket connection")
 
 	var err error
