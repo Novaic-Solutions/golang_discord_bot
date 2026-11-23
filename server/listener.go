@@ -25,24 +25,7 @@ type ListenerEvent struct {
 	Data any
 }
 
-// //---------------
-// type Listener struct {
-// 	Connection    *websocket.Conn
-// 	Ctx           context.Context
-// 	ListenerChan  <-chan ListenerEvent
-// 	EventHandler  chan<- IncomingEvent
-// 	LoggerChan   chan<- LoggerEvent
-// 	HeartbeatChan chan<- HeartbeatEvent
-// 	SendChan      chan<- OutgoingMessage
-// 	ServerChan    chan<- ServerEvent
-// }
 
-// func (listener *Listener) Log(level, message string) {
-// 	listener.LoggerChan <- LoggerEvent{
-// 		Level:   level,
-// 		Message: message,
-// 	}
-// }
 
 func(sesh *Session) OnEvent(event []byte) (*GatewayPayload, error) {
 	// Handle incoming event
