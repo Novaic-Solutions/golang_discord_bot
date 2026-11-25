@@ -15,7 +15,7 @@ type GatewayPayload struct {
 	Op int              `json:"op"`
 	D  *json.RawMessage `json:"d,omitempty"`
 	S  *int             `json:"s,omitempty"`
-	T  *string          `json:"t,omitempty"`
+	T  string          `json:"t,omitempty"`
 }
 
 //---------------

@@ -40,7 +40,7 @@ type Session struct {
 	HandlerChannel chan IncomingEvent
 	SendChannel chan OutgoingMessage
 
-	Sequence *int
+	Sequence int
 	ResumeGatewayUrl string
 	Gateway string
 	SessionID string
@@ -99,7 +99,7 @@ func(sesh *Session) OpenWS() error {
 		return ErrWSAlreadyOpen
 	}
 
-	sequence := atomic.LoadInt32(&sesh.status)
+	sequence := atomic.LoadInt32(sesh.Sequence)
 
 	var gateway string
 	// Get the gateway to use for the Websocket connection
@@ -154,7 +154,7 @@ func(sesh *Session) OpenWS() error {
 	// When processed by onEvent the heartbeat 
 	// goroutine will be started.
 	//------------------------------------------------------
-	mt, message, err := sesh.Conn.ReadMessage()
+	_, message, err := sesh.Conn.ReadMessage()
 	if err != nil {
 		return err
 	}
@@ -191,7 +191,7 @@ func(sesh *Session) OpenWS() error {
 		}
 	} else {
 		// Send Op 6 Resume Packet
-		p := resumePacket{}
+		p := ResumeEvent{}
 		p.Op = 6
 		p.Data.Token = sesh.Token
 		p.Data.SessionID = sesh.SessionID
@@ -210,31 +210,22 @@ func(sesh *Session) OpenWS() error {
 	//------------------------------------------------------
 	// Now Discord should send us a READY or RESUMED packet.
 	//------------------------------------------------------
-	mt, m, err = sesh.wsConn.ReadMessage()
+	_, message, err = sesh.Conn.ReadMessage()
 	if err != nil {
 		return err
 	}
-	e, err = s.onEvent(mt, m)
+	event, err := sesh.OnEvent(message)
 	if err != nil {
 		return err
 	}
-	if e.Type != `READY` && e.Type != `RESUMED` {
+	if event.T != "READY" && event.T != "RESUMED" {
 		// This is not fatal, but it does not follow their API documentation.
-		s.log(LogWarning, "Expected READY/RESUMED, instead got:\n%#v\n", e)
+		sesh.SendLogEvent("warning", fmt.Sprintf("Expected READY/RESUMED, instead got:\n%#v\n", event))
 	}
-	s.log(LogInformational, "First Packet:\n%#v\n", e)
+	sesh.SendLogEvent("info", fmt.Sprintf("First Packet:\n%#v\n", event))
 
-	s.log(LogInformational, "We are now connected to Discord, emitting connect event")
+	sesh.SendLogEvent("info", "We are now connected to Discord, emitting connect event")
 	s.handleEvent(connectEventType, &Connect{})
-
-	//------------------------------------------------------
-	// A VoiceConnections map is a hard requirement for Voice.
-	// XXX: can this be moved to when opening a voice connection?
-	//------------------------------------------------------
-	if s.VoiceConnections == nil {
-		s.log(LogInformational, "creating new VoiceConnections map")
-		s.VoiceConnections = make(map[string]*VoiceConnection)
-	}
 
 	//------------------------------------------------------
 	// Create listening chan outside of listen, as it needs to happen inside the
@@ -249,9 +240,48 @@ func(sesh *Session) OpenWS() error {
 	go s.heartbeat(s.wsConn, s.listening, h.HeartbeatInterval)
 	go s.listen(s.wsConn, s.listening)
 
-	s.log(LogInformational, "exiting")
+	sesh.SendLogEvent("info", "exiting")
 	return nil
+}
 
 
+//-----------------------------------------------------------------------------------------------------
+func (sesh *Session) identify() error {
+	sesh.SendLogEvent("debug", "Identify() Called")
 
+	botToken := fmt.Sprintf("Bot %s", sesh.Token)
+	properties := events.IdentifyConnection{
+		Os:      "linux",
+		Browser: "disco",
+		Device:  "disco",	
+	}
+
+	// Construct and send the Identify payload to the server
+	identityPayload := events.SendIdentify{
+		Token: botToken,
+		Properties: properties,
+		Intents: 53608447,
+	}
+
+	identBytes, _ := json.Marshal(identityPayload)
+	var rawBytes json.RawMessage = json.RawMessage(identBytes)
+	payload := GatewayPayload{
+		Op: 2,
+		D:  &rawBytes,
+	}
+	//payloadBytes, _ := json.Marshal(payload)
+
+	// TODO: This is a temporary block of code to help
+	// maintain backwards compatibility
+	if sesh.Token != "" && sesh.Identify.Token == "" {
+		sesh.Identify.Token = sesh.Token
+	}
+	// Send Identify packet to Discord
+
+	//sesh.SendLogEvent("debug", "Identify Packet: \n%#v", payload)
+	sesh.socketMutex.Lock()
+	err := sesh.Conn.WriteJSON(payload)
+	sesh.socketMutex.Unlock()
+
+	return err
 }
