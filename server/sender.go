@@ -49,7 +49,6 @@ func(sesh *Session) SendMessage() {
 					sesh.SendLogEvent("error", fmt.Sprintf("SendMessage: WebSocket close error code: %v text: %v", err.Code, err.Text))
 					sesh.HandlerChannel <- CheckErrorCode(err)
 				}
-				
 				time.Sleep(time.Millisecond * 50)
 			}
 

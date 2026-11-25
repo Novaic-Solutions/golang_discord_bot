@@ -47,6 +47,14 @@ type Session struct {
 	socketMutex sync.Mutex
 }
 
+type heartbeatOp struct {
+	Op   int   `json:"op"`
+	Data int64 `json:"d"`
+}
+
+type helloOp struct {
+	HeartbeatInterval time.Duration `json:"heartbeat_interval"`
+}
 
 type ResumeEvent struct {
 	Op   int `json:"op"`
@@ -161,6 +169,7 @@ func(sesh *Session) OpenWS() error {
 	}
 	sesh.SendLogEvent("info", "Op 10 Hello Packet received from Discord")
 	sesh.LastHeartbeatAck = time.Now().UTC()
+
 	var h helloOp
 	if err = json.Unmarshal(message, &h); err != nil {
 		err = fmt.Errorf("error unmarshalling helloOp, %s", err)
@@ -174,16 +183,13 @@ func(sesh *Session) OpenWS() error {
 	// an existing connection.
 	//------------------------------------------------------
 	if sesh.SessionID == "" && sequence == 0 {
-
 		// Send Op 2 Identity Packet
 		err = sesh.identify()
 		if err != nil {
 			err = fmt.Errorf("error sending identify packet to gateway, %s, %s", sesh.Gateway, err)
 			return err
 		}
-
 	} else {
-
 		// Send Op 6 Resume Packet
 		p := resumePacket{}
 		p.Op = 6
@@ -199,7 +205,6 @@ func(sesh *Session) OpenWS() error {
 			err = fmt.Errorf("error sending gateway resume packet, %s, %s", sesh.Gateway, err)
 			return err
 		}
-
 	}
 
 	//------------------------------------------------------
