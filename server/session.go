@@ -221,6 +221,12 @@ func(sesh *Session) OpenWS() error {
 	if event.T != "READY" && event.T != "RESUMED" {
 		// This is not fatal, but it does not follow their API documentation.
 		sesh.SendLogEvent("warning", fmt.Sprintf("Expected READY/RESUMED, instead got:\n%#v\n", event))
+	} else {
+		readyEvent := ReadyEvent{}
+		err = json.Unmarshal(event.D, &readyEvent)
+		if err != nil {
+			sesh.SendLogEvent("error", fmt.Sprintf("Error unmarshaling READY event: %v", err))
+		}
 	}
 	sesh.SendLogEvent("info", fmt.Sprintf("First Packet:\n%#v\n", event))
 
