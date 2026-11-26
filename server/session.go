@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 
 	"errors"
-	"sync/atomic"
 	"github.com/gorilla/websocket"
 	"github.com/Novaic-Solutions/golang_discord_module/events"
 )
@@ -38,6 +37,7 @@ type Session struct {
 
 	LoggerChannel chan LoggerEvent
 	HandlerChannel chan IncomingEvent
+	ListenerChannel chan interface{}
 	SendChannel chan OutgoingMessage
 
 	Sequence int
@@ -61,7 +61,7 @@ type ResumeEvent struct {
 	Data struct {
 		Token     string `json:"token"`
 		SessionID string `json:"session_id"`
-		Sequence  int64  `json:"seq"`
+		Sequence  int  `json:"seq"`
 	} `json:"d"`
 }
 
@@ -99,11 +99,9 @@ func(sesh *Session) OpenWS() error {
 		return ErrWSAlreadyOpen
 	}
 
-	sequence := atomic.LoadInt32(sesh.Sequence)
-
 	var gateway string
 	// Get the gateway to use for the Websocket connection
-	if sequence != 0 && sesh.SessionID != "" && sesh.ResumeGatewayUrl != "" {
+	if sesh.Sequence != 0 && sesh.SessionID != "" && sesh.ResumeGatewayUrl != "" {
 		sesh.SendLogEvent("debug", "using resume gateway "+sesh.ResumeGatewayUrl)
 		gateway = sesh.ResumeGatewayUrl
 	} else {
@@ -170,8 +168,8 @@ func(sesh *Session) OpenWS() error {
 	sesh.SendLogEvent("info", "Op 10 Hello Packet received from Discord")
 	sesh.LastHeartbeatAck = time.Now().UTC()
 
-	var h helloOp
-	if err = json.Unmarshal(message, &h); err != nil {
+	var helloEvent helloOp
+	if err = json.Unmarshal(message, &helloEvent); err != nil {
 		err = fmt.Errorf("error unmarshalling helloOp, %s", err)
 		return err
 	}
@@ -182,7 +180,7 @@ func(sesh *Session) OpenWS() error {
 	// connection or Op 6 Resume if we are resuming 
 	// an existing connection.
 	//------------------------------------------------------
-	if sesh.SessionID == "" && sequence == 0 {
+	if sesh.SessionID == "" && sesh.Sequence == 0 {
 		// Send Op 2 Identity Packet
 		err = sesh.identify()
 		if err != nil {
@@ -195,7 +193,7 @@ func(sesh *Session) OpenWS() error {
 		p.Op = 6
 		p.Data.Token = sesh.Token
 		p.Data.SessionID = sesh.SessionID
-		p.Data.Sequence = sequence
+		p.Data.Sequence = sesh.Sequence
 
 		sesh.SendLogEvent("info", "sending resume packet to gateway")
 		sesh.Lock()
@@ -214,16 +212,18 @@ func(sesh *Session) OpenWS() error {
 	if err != nil {
 		return err
 	}
+
 	event, err := sesh.OnEvent(message)
 	if err != nil {
 		return err
 	}
+
 	if event.T != "READY" && event.T != "RESUMED" {
 		// This is not fatal, but it does not follow their API documentation.
 		sesh.SendLogEvent("warning", fmt.Sprintf("Expected READY/RESUMED, instead got:\n%#v\n", event))
 	} else {
-		readyEvent := ReadyEvent{}
-		err = json.Unmarshal(event.D, &readyEvent)
+		readyEvent := new(events.ReadyEvent)
+		err = json.Unmarshal([]byte(*event.D), &readyEvent)
 		if err != nil {
 			sesh.SendLogEvent("error", fmt.Sprintf("Error unmarshaling READY event: %v", err))
 		}
@@ -231,20 +231,19 @@ func(sesh *Session) OpenWS() error {
 	sesh.SendLogEvent("info", fmt.Sprintf("First Packet:\n%#v\n", event))
 
 	sesh.SendLogEvent("info", "We are now connected to Discord, emitting connect event")
-	s.handleEvent(connectEventType, &Connect{})
 
 	//------------------------------------------------------
 	// Create listening chan outside of listen, as it needs to happen inside the
 	// mutex lock and needs to exist before calling heartbeat and listen
 	// go rountines.
 	//------------------------------------------------------
-	s.listening = make(chan interface{})
+	sesh.ListenerChannel = make(chan interface{})
 
 	//------------------------------------------------------v
 	// Start sending heartbeats and reading messages from Discord.
 	//------------------------------------------------------
-	go s.heartbeat(s.wsConn, s.listening, h.HeartbeatInterval)
-	go s.listen(s.wsConn, s.listening)
+	go sesh.heartbeat(sesh.Conn, sesh.ListenerChannel, helloEvent.HeartbeatInterval)
+	go sesh.listen(sesh.Conn, sesh.ListenerChannel)
 
 	sesh.SendLogEvent("info", "exiting")
 	return nil
