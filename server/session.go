@@ -80,7 +80,7 @@ func(sesh *Session) SendLogEvent(level, message string) {
 //      Create a websocket connection to Discord
 //      See: https://discord.com/developers/docs/topics/gateway#connecting
 //-----------------------------------------------------------------------------
-func(sesh *Session) OpenWS() error {
+func(sesh *Session) OpenWS(wg *sync.WaitGroup) error {
 	sesh.SendLogEvent("info", "Opening WebSocket connection")
 
 	var err error
@@ -242,12 +242,118 @@ func(sesh *Session) OpenWS() error {
 	//------------------------------------------------------v
 	// Start sending heartbeats and reading messages from Discord.
 	//------------------------------------------------------
-	go sesh.heartbeat(sesh.Conn, sesh.ListenerChannel, helloEvent.HeartbeatInterval)
-	go sesh.listen(sesh.Conn, sesh.ListenerChannel)
+	wg.Go(func() {
+		sesh.heartbeat(sesh.Conn, sesh.ListenerChannel, helloEvent.HeartbeatInterval)
+	})
+
+	wg.Go(func() {
+		sesh.listen(sesh.Conn, sesh.ListenerChannel)
+	})
 
 	sesh.SendLogEvent("info", "exiting")
 	return nil
 }
+
+//-----------------------------------------------------------------------------------
+// listen polls the websocket connection for events, it will stop when the
+// listening channel is closed, or an error occurs.
+//-----------------------------------------------------------------------------------
+func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}) {
+
+	sesh.SendLogEvent("info", "Listen() called")
+
+	for {
+
+		messageType, message, err := wsConn.ReadMessage()
+
+		if err != nil {
+
+			// Detect if we have been closed manually. If a Close() has already
+			// happened, the websocket we are listening on will be different to
+			// the current session. because its recreated when open is called.
+			sesh.RLock()
+			sameConnection := sesh.Conn == wsConn
+			sesh.RUnlock()
+
+			if sameConnection {
+
+				sesh.SendLogEvent("warning", fmt.Sprintf("error reading from gateway %s websocket, %s", sesh.Gateway, err))
+				// There has been an error reading, close the websocket so that
+				// OnDisconnect event is emitted.
+				err := sesh.Close()
+				if err != nil {
+					sesh.SendLogEvent("warning", fmt.Sprintf("error closing session connection, %s", err))
+				}
+
+				sesh.SendLogEvent("info", "calling reconnect() now")
+				sesh.reconnect()
+			}
+
+			return
+		}
+
+		select {
+
+		case <-listening:
+			return
+
+		default:
+			sesh.onEvent(messageType, message)
+
+		}
+	}
+}
+
+//-----------------------------------------------------------------------------------
+// heartbeat sends regular heartbeats to Discord so it knows the client
+// is still connected.  If you do not send these heartbeats Discord will
+// disconnect the websocket connection after a few seconds.
+//-----------------------------------------------------------------------------------
+func (s *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interface{}, heartbeatIntervalMsec time.Duration) {
+
+	s.log(LogInformational, "called")
+
+	if listening == nil || wsConn == nil {
+		return
+	}
+
+	var err error
+	ticker := time.NewTicker(heartbeatIntervalMsec * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		s.RLock()
+		last := s.LastHeartbeatAck
+		s.RUnlock()
+		sequence := atomic.LoadInt64(s.sequence)
+		s.log(LogDebug, "sending gateway websocket heartbeat seq %d", sequence)
+		s.wsMutex.Lock()
+		s.LastHeartbeatSent = time.Now().UTC()
+		err = wsConn.WriteJSON(heartbeatOp{1, sequence})
+		s.wsMutex.Unlock()
+		if err != nil || time.Now().UTC().Sub(last) > (heartbeatIntervalMsec*FailedHeartbeatAcks) {
+			if err != nil {
+				s.log(LogError, "error sending heartbeat to gateway %s, %s", s.gateway, err)
+			} else {
+				s.log(LogError, "haven't gotten a heartbeat ACK in %v, triggering a reconnection", time.Now().UTC().Sub(last))
+			}
+			s.Close()
+			s.reconnect()
+			return
+		}
+		s.Lock()
+		s.DataReady = true
+		s.Unlock()
+
+		select {
+		case <-ticker.C:
+			// continue loop and send heartbeat
+		case <-listening:
+			return
+		}
+	}
+}
+
 
 
 //-----------------------------------------------------------------------------------------------------
