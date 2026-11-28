@@ -5,6 +5,7 @@ import (
 	"time"
 	"fmt"
 	"encoding/json"
+	"sync/atomic"
 
 	"errors"
 	"github.com/gorilla/websocket"
@@ -40,7 +41,7 @@ type Session struct {
 	ListenerChannel chan interface{}
 	SendChannel chan OutgoingMessage
 
-	Sequence int
+	Sequence *int64
 	ResumeGatewayUrl string
 	Gateway string
 	SessionID string
@@ -61,7 +62,7 @@ type ResumeEvent struct {
 	Data struct {
 		Token     string `json:"token"`
 		SessionID string `json:"session_id"`
-		Sequence  int  `json:"seq"`
+		Sequence  int64  `json:"seq"`
 	} `json:"d"`
 }
 
@@ -101,7 +102,7 @@ func(sesh *Session) OpenWS(wg *sync.WaitGroup) error {
 
 	var gateway string
 	// Get the gateway to use for the Websocket connection
-	if sesh.Sequence != 0 && sesh.SessionID != "" && sesh.ResumeGatewayUrl != "" {
+	if *sesh.Sequence != 0 && sesh.SessionID != "" && sesh.ResumeGatewayUrl != "" {
 		sesh.SendLogEvent("debug", "using resume gateway "+sesh.ResumeGatewayUrl)
 		gateway = sesh.ResumeGatewayUrl
 	} else {
@@ -180,7 +181,7 @@ func(sesh *Session) OpenWS(wg *sync.WaitGroup) error {
 	// connection or Op 6 Resume if we are resuming 
 	// an existing connection.
 	//------------------------------------------------------
-	if sesh.SessionID == "" && sesh.Sequence == 0 {
+	if sesh.SessionID == "" && *sesh.Sequence == 0 {
 		// Send Op 2 Identity Packet
 		err = sesh.identify()
 		if err != nil {
@@ -193,7 +194,7 @@ func(sesh *Session) OpenWS(wg *sync.WaitGroup) error {
 		p.Op = 6
 		p.Data.Token = sesh.Token
 		p.Data.SessionID = sesh.SessionID
-		p.Data.Sequence = sesh.Sequence
+		p.Data.Sequence = *sesh.Sequence
 
 		sesh.SendLogEvent("info", "sending resume packet to gateway")
 		sesh.Lock()
@@ -309,9 +310,9 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 // is still connected.  If you do not send these heartbeats Discord will
 // disconnect the websocket connection after a few seconds.
 //-----------------------------------------------------------------------------------
-func (s *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interface{}, heartbeatIntervalMsec time.Duration) {
+func (sesh *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interface{}, heartbeatIntervalMsec time.Duration) {
 
-	s.log(LogInformational, "called")
+	sesh.SendLogEvent("info", "Heartbeat called")
 
 	if listening == nil || wsConn == nil {
 		return
@@ -322,28 +323,28 @@ func (s *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interface{}
 	defer ticker.Stop()
 
 	for {
-		s.RLock()
-		last := s.LastHeartbeatAck
-		s.RUnlock()
-		sequence := atomic.LoadInt64(s.sequence)
-		s.log(LogDebug, "sending gateway websocket heartbeat seq %d", sequence)
-		s.wsMutex.Lock()
-		s.LastHeartbeatSent = time.Now().UTC()
+		sesh.RLock()
+		last := sesh.LastHeartbeatAck
+		sesh.RUnlock()
+		sequence := atomic.LoadInt64(sesh.Sequence)
+		sesh.SendLogEvent("debug", fmt.Sprintf("sending gateway websocket heartbeat seq %d", sequence))
+		sesh.socketMutex.Lock()
+		sesh.LastHeartbeatAck = time.Now().UTC()
 		err = wsConn.WriteJSON(heartbeatOp{1, sequence})
-		s.wsMutex.Unlock()
+		sesh.socketMutex.Unlock()
 		if err != nil || time.Now().UTC().Sub(last) > (heartbeatIntervalMsec*FailedHeartbeatAcks) {
 			if err != nil {
-				s.log(LogError, "error sending heartbeat to gateway %s, %s", s.gateway, err)
+				sesh.SendLogEvent("error", fmt.Sprintf("error sending heartbeat to gateway %s, %s", sesh.gateway, err))
 			} else {
-				s.log(LogError, "haven't gotten a heartbeat ACK in %v, triggering a reconnection", time.Now().UTC().Sub(last))
+				sesh.SendLogEvent("error", fmt.Sprintf("haven't gotten a heartbeat ACK in %v, triggering a reconnection", time.Now().UTC().Sub(last)))
 			}
-			s.Close()
-			s.reconnect()
+			sesh.Close()
+			sesh.reconnect()
 			return
 		}
-		s.Lock()
-		s.DataReady = true
-		s.Unlock()
+		sesh.Lock()
+		sesh.DataReady = true
+		sesh.Unlock()
 
 		select {
 		case <-ticker.C:
@@ -354,7 +355,66 @@ func (s *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interface{}
 	}
 }
 
+//-----------------------------------------------------------------------------------------------------
+// Close closes a websocket and stops all listening/heartbeat goroutines.
+// TODO: Add support for Voice WS/UDP
+//-----------------------------------------------------------------------------------------------------
+func (sesh *Session) Close() error {
+	return sesh.CloseWithCode(websocket.CloseNormalClosure)
+}
 
+//-----------------------------------------------------------------------------------------------------
+// CloseWithCode closes a websocket using the provided closeCode and stops all
+// listening/heartbeat goroutines.
+// TODO: Add support for Voice WS/UDP connections
+//-----------------------------------------------------------------------------------------------------
+func (sesh *Session) CloseWithCode(closeCode int) (err error) {
+
+	s.log(LogInformational, "called")
+	s.Lock()
+
+	s.DataReady = false
+
+	if s.listening != nil {
+		s.log(LogInformational, "closing listening channel")
+		close(s.listening)
+		s.listening = nil
+	}
+
+	// TODO: Close all active Voice Connections too
+	// this should force stop any reconnecting voice channels too
+
+	if s.wsConn != nil {
+
+		s.log(LogInformational, "sending close frame")
+		// To cleanly close a connection, a client should send a close
+		// frame and wait for the server to close the connection.
+		s.wsMutex.Lock()
+		err := s.wsConn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(closeCode, ""))
+		s.wsMutex.Unlock()
+		if err != nil {
+			s.log(LogInformational, "error closing websocket, %s", err)
+		}
+
+		// TODO: Wait for Discord to actually close the connection.
+		time.Sleep(1 * time.Second)
+
+		s.log(LogInformational, "closing gateway websocket")
+		err = s.wsConn.Close()
+		if err != nil {
+			s.log(LogInformational, "error closing websocket, %s", err)
+		}
+
+		s.wsConn = nil
+	}
+
+	s.Unlock()
+
+	s.log(LogInformational, "emit disconnect event")
+	s.handleEvent(disconnectEventType, &Disconnect{})
+
+	return
+}
 
 //-----------------------------------------------------------------------------------------------------
 func (sesh *Session) identify() error {
