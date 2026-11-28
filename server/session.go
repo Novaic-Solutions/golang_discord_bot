@@ -305,6 +305,8 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 	}
 }
 
+// FailedHeartbeatAcks is the Number of heartbeat intervals to wait until forcing a connection restart.
+const FailedHeartbeatAcks time.Duration = 5 * time.Millisecond
 //-----------------------------------------------------------------------------------
 // heartbeat sends regular heartbeats to Discord so it knows the client
 // is still connected.  If you do not send these heartbeats Discord will
@@ -334,23 +336,81 @@ func (sesh *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interfac
 		sesh.socketMutex.Unlock()
 		if err != nil || time.Now().UTC().Sub(last) > (heartbeatIntervalMsec*FailedHeartbeatAcks) {
 			if err != nil {
-				sesh.SendLogEvent("error", fmt.Sprintf("error sending heartbeat to gateway %s, %s", sesh.gateway, err))
+				sesh.SendLogEvent("error", fmt.Sprintf("Heartbeat: error sending heartbeat to gateway %s, %s", sesh.Gateway, err))
 			} else {
-				sesh.SendLogEvent("error", fmt.Sprintf("haven't gotten a heartbeat ACK in %v, triggering a reconnection", time.Now().UTC().Sub(last)))
+				sesh.SendLogEvent("error", fmt.Sprintf("Heartbeat: haven't gotten a heartbeat ACK in %v, triggering a reconnection", time.Now().UTC().Sub(last)))
 			}
 			sesh.Close()
 			sesh.reconnect()
 			return
 		}
-		sesh.Lock()
-		sesh.DataReady = true
-		sesh.Unlock()
 
 		select {
 		case <-ticker.C:
 			// continue loop and send heartbeat
 		case <-listening:
 			return
+		}
+	}
+}
+
+//-----------------------------------------------------------------------------------------------------
+// reconnect attempts to re-establish a connection to the Discord gateway.
+// It will retry with exponential backoff until it either succeeds or is
+// no longer allowed to reconnect.
+//-----------------------------------------------------------------------------------------------------
+func (sesh *Session) reconnect() {
+
+	sesh.SendLogEvent("info", "called")
+
+	var err error
+
+	if sesh.ShouldReconnectOnError {
+
+		wait := time.Duration(1)
+
+		for {
+			sesh.SendLogEvent("info", "trying to reconnect to gateway")
+
+			err = sesh.Open()
+			if err == nil {
+				sesh.SendLogEvent("info", "successfully reconnected to gateway")
+
+				// I'm not sure if this is actually needed.
+				// if the gw reconnect works properly, voice should stay alive
+				// However, there seems to be cases where something "weird"
+				// happens.  So we're doing this for now just to improve
+				// stability in those edge cases.
+				if sesh.ShouldReconnectVoiceOnSessionError {
+					sesh.RLock()
+					defer sesh.RUnlock()
+					for _, v := range sesh.VoiceConnections {
+
+						sesh.SendLogEvent("info", fmt.Sprintf("reconnecting voice connection to guild %s", v.GuildID))
+						go v.reconnect()
+
+						// This is here just to prevent violently spamming the
+						// voice reconnects
+						time.Sleep(1 * time.Second)
+					}
+				}
+				return
+			}
+
+			// Certain race conditions can call reconnect() twice. If this happens, we
+			// just break out of the reconnect loop
+			if err == ErrWSAlreadyOpen {
+				sesh.SendLogEvent("info", "Websocket already exists, no need to reconnect")
+				return
+			}
+
+			sesh.SendLogEvent("error", fmt.Sprintf("error reconnecting to gateway, %s", err))
+
+			<-time.After(wait * time.Second)
+			wait *= 2
+			if wait > 600 {
+				wait = 600
+			}
 		}
 	}
 }
@@ -370,48 +430,47 @@ func (sesh *Session) Close() error {
 //-----------------------------------------------------------------------------------------------------
 func (sesh *Session) CloseWithCode(closeCode int) (err error) {
 
-	s.log(LogInformational, "called")
-	s.Lock()
+	sesh.SendLogEvent("info", "called")
+	sesh.Lock()
+	
 
-	s.DataReady = false
-
-	if s.listening != nil {
-		s.log(LogInformational, "closing listening channel")
-		close(s.listening)
-		s.listening = nil
-	}
-
+	if sesh.listening != nil {
+		sesh.SendLogEvent("info", "Closing: closing listening channel")
+		close(sesh.listening)
+			sesh.listening = nil
+		}
+		
 	// TODO: Close all active Voice Connections too
 	// this should force stop any reconnecting voice channels too
 
-	if s.wsConn != nil {
+	if sesh.wsConn != nil {
 
-		s.log(LogInformational, "sending close frame")
+		sesh.SendLogEvent("info", "Closing: sending close frame")
 		// To cleanly close a connection, a client should send a close
 		// frame and wait for the server to close the connection.
-		s.wsMutex.Lock()
-		err := s.wsConn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(closeCode, ""))
-		s.wsMutex.Unlock()
+		sesh.wsMutex.Lock()
+		err := sesh.wsConn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(closeCode, ""))
+		sesh.wsMutex.Unlock()
 		if err != nil {
-			s.log(LogInformational, "error closing websocket, %s", err)
+			sesh.SendLogEvent("info", fmt.Sprintf("Closing: error closing websocket, %s", err))
 		}
 
 		// TODO: Wait for Discord to actually close the connection.
 		time.Sleep(1 * time.Second)
 
-		s.log(LogInformational, "closing gateway websocket")
-		err = s.wsConn.Close()
+		sesh.SendLogEvent("info", "Closing: closing gateway websocket")
+		err = sesh.wsConn.Close()
 		if err != nil {
-			s.log(LogInformational, "error closing websocket, %s", err)
+			sesh.SendLogEvent("info", fmt.Sprintf("Closing: error closing websocket, %s", err))
 		}
 
-		s.wsConn = nil
+		sesh.wsConn = nil
 	}
 
-	s.Unlock()
+	sesh.Unlock()
 
-	s.log(LogInformational, "emit disconnect event")
-	s.handleEvent(disconnectEventType, &Disconnect{})
+	sesh.SendLogEvent("info", "Closing: emit disconnect event")
+	sesh52.handleEvent(disconnectEventType, &Disconnect{})
 
 	return
 }
