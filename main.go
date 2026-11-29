@@ -15,10 +15,21 @@ func main() {
 	defer stop()
 	var wg sync.WaitGroup
 
-	serverManager := server.NewManager(ctx, &wg)
+	LoggerChan := make(chan server.LoggerEvent, 100)
+	HandlerChan := make(chan server.HandlerEvent, 100)
+	SessionChan := make(chan interface{}, 1)
+
+	newSession := server.Session{
+		Token: "",
+		ShouldReconnectOnError: true,
+		LoggerChannel: LoggerChan,
+		HandlerChannel: HandlerChan,
+		SessionChannel: SessionChan,
+		WGroup: &wg,
+	}
 
 	wg.Go(func() {
-		serverManager.ServerManager()
+		newSession.OpenWS(ctx)
 	})
 
 	wg.Wait()

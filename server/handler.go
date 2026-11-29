@@ -7,13 +7,13 @@ import (
 )
 
 //---------------
-type IncomingEvent struct {
+type HandlerEvent struct {
 	Type string
 	Data any
 }
 
 type Handler struct {
-	IncomingEvents <-chan IncomingEvent
+	IncomingEvents <-chan HandlerEvent
 	LoggerChan chan<- LoggerEvent
 	Context context.Context
 }

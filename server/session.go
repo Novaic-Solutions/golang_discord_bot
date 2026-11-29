@@ -4,6 +4,7 @@ import (
 	"sync"
 	"time"
 	"fmt"
+	"context"
 	"encoding/json"
 	"sync/atomic"
 
@@ -37,7 +38,8 @@ type Session struct {
 	Conn   *websocket.Conn
 
 	LoggerChannel chan LoggerEvent
-	HandlerChannel chan IncomingEvent
+	HandlerChannel chan HandlerEvent
+	SessionChannel chan interface{}
 	ListenerChannel chan interface{}
 
 	Sequence *int64
@@ -81,7 +83,7 @@ func(sesh *Session) SendLogEvent(level, message string) {
 //      Create a websocket connection to Discord
 //      See: https://discord.com/developers/docs/topics/gateway#connecting
 //-----------------------------------------------------------------------------
-func(sesh *Session) OpenWS() error {
+func(sesh *Session) OpenWS(ctx context.Context) error {
 	sesh.SendLogEvent("info", "OpenWS: Opening WebSocket connection")
 
 	var err error
@@ -244,11 +246,11 @@ func(sesh *Session) OpenWS() error {
 	// Start sending heartbeats and reading messages from Discord.
 	//------------------------------------------------------
 	sesh.WGroup.Go(func() {
-		sesh.heartbeat(sesh.Conn, sesh.ListenerChannel, helloEvent.HeartbeatInterval)
+		sesh.heartbeat(ctx, sesh.Conn, sesh.ListenerChannel, helloEvent.HeartbeatInterval)
 	})
 
 	sesh.WGroup.Go(func() {
-		sesh.listen(sesh.Conn, sesh.ListenerChannel)
+		sesh.listen(ctx, sesh.Conn, sesh.ListenerChannel)
 	})
 
 	sesh.SendLogEvent("info", "OpenWS: exiting")
@@ -259,11 +261,16 @@ func(sesh *Session) OpenWS() error {
 // listen polls the websocket connection for events, it will stop when the
 // listening channel is closed, or an error occurs.
 //-----------------------------------------------------------------------------------
-func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}) {
+func (sesh *Session) listen(ctx context.Context, wsConn *websocket.Conn, listening <-chan interface{}) {
 
 	sesh.SendLogEvent("info", "Listen() called")
 
 	for {
+		select {
+		case <-ctx.Done():
+			return
+		default:
+		}
 
 		_, message, err := wsConn.ReadMessage()
 
@@ -287,7 +294,7 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 				}
 
 				sesh.SendLogEvent("info", "Listen: calling reconnect() now")
-				sesh.reconnect()
+				sesh.reconnect(ctx)
 			}
 
 			return
@@ -312,7 +319,7 @@ const FailedHeartbeatAcks time.Duration = 5 * time.Millisecond
 // is still connected.  If you do not send these heartbeats Discord will
 // disconnect the websocket connection after a few seconds.
 //-----------------------------------------------------------------------------------
-func (sesh *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interface{}, heartbeatIntervalMsec time.Duration) {
+func (sesh *Session) heartbeat(ctx context.Context, wsConn *websocket.Conn, listening <-chan interface{}, heartbeatIntervalMsec time.Duration) {
 
 	sesh.SendLogEvent("info", "Heartbeat called")
 
@@ -325,6 +332,12 @@ func (sesh *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interfac
 	defer ticker.Stop()
 
 	for {
+		select {
+		case <-ctx.Done():
+			return
+		default:
+		}
+
 		sesh.RLock()
 		last := sesh.LastHeartbeatAck
 		sesh.RUnlock()
@@ -341,7 +354,7 @@ func (sesh *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interfac
 				sesh.SendLogEvent("error", fmt.Sprintf("Heartbeat: haven't gotten a heartbeat ACK in %v, triggering a reconnection", time.Now().UTC().Sub(last)))
 			}
 			sesh.Close()
-			sesh.reconnect()
+			sesh.reconnect(ctx)
 			return
 		}
 
@@ -359,7 +372,7 @@ func (sesh *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interfac
 // It will retry with exponential backoff until it either succeeds or is
 // no longer allowed to reconnect.
 //-----------------------------------------------------------------------------------------------------
-func (sesh *Session) reconnect() {
+func (sesh *Session) reconnect(ctx context.Context) {
 
 	sesh.SendLogEvent("info", "Reconnect: called")
 
@@ -372,7 +385,7 @@ func (sesh *Session) reconnect() {
 		for {
 			sesh.SendLogEvent("info", "Reconnect: trying to reconnect to gateway")
 
-			err = sesh.OpenWS()
+			err = sesh.OpenWS(ctx)
 			if err == nil {
 				sesh.SendLogEvent("info", "Reconnect: successfully reconnected to gateway")
 				return
