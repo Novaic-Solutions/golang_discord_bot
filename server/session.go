@@ -444,7 +444,7 @@ func (sesh *Session) CloseWithCode(closeCode int) (err error) {
 	sesh.Unlock()
 
 	sesh.SendLogEvent("info", "CloseWithCode: emit disconnect event")
-	sesh.handleEvent(disconnectEventType, &Disconnect{})
+	//sesh.handleEvent(disconnectEventType, &Disconnect{})
 
 	return
 }
