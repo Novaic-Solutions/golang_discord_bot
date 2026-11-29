@@ -45,6 +45,7 @@ type Session struct {
 	ResumeGatewayUrl string
 	Gateway string
 	SessionID string
+	WGroup *sync.WaitGroup
 	socketMutex sync.Mutex
 }
 
@@ -81,7 +82,7 @@ func(sesh *Session) SendLogEvent(level, message string) {
 //      Create a websocket connection to Discord
 //      See: https://discord.com/developers/docs/topics/gateway#connecting
 //-----------------------------------------------------------------------------
-func(sesh *Session) OpenWS(wg *sync.WaitGroup) error {
+func(sesh *Session) OpenWS() error {
 	sesh.SendLogEvent("info", "Opening WebSocket connection")
 
 	var err error
@@ -243,11 +244,11 @@ func(sesh *Session) OpenWS(wg *sync.WaitGroup) error {
 	//------------------------------------------------------v
 	// Start sending heartbeats and reading messages from Discord.
 	//------------------------------------------------------
-	wg.Go(func() {
+	sesh.WGroup.Go(func() {
 		sesh.heartbeat(sesh.Conn, sesh.ListenerChannel, helloEvent.HeartbeatInterval)
 	})
 
-	wg.Go(func() {
+	sesh.WGroup.Go(func() {
 		sesh.listen(sesh.Conn, sesh.ListenerChannel)
 	})
 
@@ -265,7 +266,7 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 
 	for {
 
-		messageType, message, err := wsConn.ReadMessage()
+		_, message, err := wsConn.ReadMessage()
 
 		if err != nil {
 
@@ -299,7 +300,7 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 			return
 
 		default:
-			sesh.onEvent(messageType, message)
+			sesh.OnEvent(message)
 
 		}
 	}
@@ -370,41 +371,22 @@ func (sesh *Session) reconnect() {
 		wait := time.Duration(1)
 
 		for {
-			sesh.SendLogEvent("info", "trying to reconnect to gateway")
+			sesh.SendLogEvent("info", "Reconnect: trying to reconnect to gateway")
 
-			err = sesh.Open()
+			err = sesh.OpenWS()
 			if err == nil {
-				sesh.SendLogEvent("info", "successfully reconnected to gateway")
-
-				// I'm not sure if this is actually needed.
-				// if the gw reconnect works properly, voice should stay alive
-				// However, there seems to be cases where something "weird"
-				// happens.  So we're doing this for now just to improve
-				// stability in those edge cases.
-				if sesh.ShouldReconnectVoiceOnSessionError {
-					sesh.RLock()
-					defer sesh.RUnlock()
-					for _, v := range sesh.VoiceConnections {
-
-						sesh.SendLogEvent("info", fmt.Sprintf("reconnecting voice connection to guild %s", v.GuildID))
-						go v.reconnect()
-
-						// This is here just to prevent violently spamming the
-						// voice reconnects
-						time.Sleep(1 * time.Second)
-					}
-				}
+				sesh.SendLogEvent("info", "Reconnect: successfully reconnected to gateway")
 				return
 			}
 
 			// Certain race conditions can call reconnect() twice. If this happens, we
 			// just break out of the reconnect loop
 			if err == ErrWSAlreadyOpen {
-				sesh.SendLogEvent("info", "Websocket already exists, no need to reconnect")
+				sesh.SendLogEvent("info", "Reconnect: websocket already exists, no need to reconnect")
 				return
 			}
 
-			sesh.SendLogEvent("error", fmt.Sprintf("error reconnecting to gateway, %s", err))
+			sesh.SendLogEvent("error", fmt.Sprintf("Reconnect: error reconnecting to gateway, %s", err))
 
 			<-time.After(wait * time.Second)
 			wait *= 2
@@ -430,49 +412,64 @@ func (sesh *Session) Close() error {
 //-----------------------------------------------------------------------------------------------------
 func (sesh *Session) CloseWithCode(closeCode int) (err error) {
 
-	sesh.SendLogEvent("info", "called")
+	sesh.SendLogEvent("info", "CloseWithCode: called")
 	sesh.Lock()
-	
 
-	if sesh.listening != nil {
-		sesh.SendLogEvent("info", "Closing: closing listening channel")
-		close(sesh.listening)
-			sesh.listening = nil
-		}
-		
-	// TODO: Close all active Voice Connections too
-	// this should force stop any reconnecting voice channels too
+	sesh.CloseChannels()
 
-	if sesh.wsConn != nil {
+	if sesh.Conn != nil {
 
-		sesh.SendLogEvent("info", "Closing: sending close frame")
+		sesh.SendLogEvent("info", "CloseWithCode: sending close frame")
 		// To cleanly close a connection, a client should send a close
 		// frame and wait for the server to close the connection.
-		sesh.wsMutex.Lock()
-		err := sesh.wsConn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(closeCode, ""))
-		sesh.wsMutex.Unlock()
+		sesh.socketMutex.Lock()
+		err := sesh.Conn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(closeCode, ""))
+		sesh.socketMutex.Unlock()
 		if err != nil {
-			sesh.SendLogEvent("info", fmt.Sprintf("Closing: error closing websocket, %s", err))
+			sesh.SendLogEvent("error", fmt.Sprintf("CloseWithCode: error closing websocket, %s", err))
 		}
 
 		// TODO: Wait for Discord to actually close the connection.
 		time.Sleep(1 * time.Second)
 
-		sesh.SendLogEvent("info", "Closing: closing gateway websocket")
-		err = sesh.wsConn.Close()
+		sesh.SendLogEvent("info", "CloseWithCode: closing gateway websocket")
+		err = sesh.Conn.Close()
 		if err != nil {
-			sesh.SendLogEvent("info", fmt.Sprintf("Closing: error closing websocket, %s", err))
+			sesh.SendLogEvent("error", fmt.Sprintf("CloseWithCode: error closing websocket, %s", err))
 		}
 
-		sesh.wsConn = nil
+		sesh.Conn = nil
 	}
 
 	sesh.Unlock()
 
-	sesh.SendLogEvent("info", "Closing: emit disconnect event")
-	sesh52.handleEvent(disconnectEventType, &Disconnect{})
+	sesh.SendLogEvent("info", "CloseWithCode: emit disconnect event")
+	sesh.handleEvent(disconnectEventType, &Disconnect{})
 
 	return
+}
+
+//-----------------------------------------------------------------------------------------------------
+// CloseChannels closes all active session channels (Listener, Handler, Send)
+//-----------------------------------------------------------------------------------------------------
+func (sesh *Session) CloseChannels() {
+	if sesh.ListenerChannel != nil {
+		sesh.SendLogEvent("info", "CloseChannels: closing listening channel")
+		close(sesh.ListenerChannel)
+		sesh.ListenerChannel = nil
+	}
+
+	if sesh.HandlerChannel != nil {
+		sesh.SendLogEvent("info", "CloseChannels: closing handler channel")
+		close(sesh.HandlerChannel)
+		sesh.HandlerChannel = nil
+	}
+
+	if sesh.SendChannel != nil {
+		sesh.SendLogEvent("info", "CloseChannels: closing send channel")
+		close(sesh.SendChannel)
+		sesh.SendChannel = nil
+	}
 }
 
 //-----------------------------------------------------------------------------------------------------
