@@ -33,9 +33,8 @@ func main() {
 	wg.Go(func() {
 		Logger.StartLogging()
 	})
-	wg.Go(func() {
-		newSession.OpenWS(ctx)
-	})
+
+	newSession.OpenWS(ctx)
 
 	wg.Wait()
 
