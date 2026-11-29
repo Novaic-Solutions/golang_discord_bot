@@ -26,6 +26,7 @@ func main() {
 		HandlerChannel: HandlerChan,
 		SessionChannel: SessionChan,
 		WGroup: &wg,
+		SeshContext: ctx,
 	}
 
 	Logger := server.NewLogger(ctx, LoggerChan)
@@ -34,7 +35,7 @@ func main() {
 		Logger.StartLogging()
 	})
 
-	err := newSession.OpenWS(ctx)
+	err := newSession.OpenWS()
 	if err != nil {
 		fmt.Printf("Error opening websocket: %v\n", err)
 	}

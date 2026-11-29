@@ -3,8 +3,11 @@ package server
 import (
 	"encoding/json"
 	"fmt"
-)
+	"sync/atomic"
+	"time"
 
+	"github.com/gorilla/websocket"
+)
 
 // Minimal structures for Gateway communication
 type GatewayPayload struct {
@@ -28,44 +31,71 @@ func(sesh *Session) OnEvent(event []byte) (*GatewayPayload, error) {
 	newEvent := new(GatewayPayload)
 	err := json.Unmarshal(event, &newEvent)
 	if err != nil {
-		fmt.Printf("OnEvent: Error unmarshaling event: %v\n", err)
+		sesh.SendLogEvent("error", fmt.Sprintf("OnEvent: Error unmarshaling event: %v", err))
 		return nil, err
 	}
 
 	switch newEvent.Op {
 	case 0:
 		// Dispatch event
-		fmt.Printf("OnEvent: Dispatch event received: %s\n", string(event))
+		sesh.SendLogEvent("info", fmt.Sprintf("OnEvent: Dispatch event received: %s", string(event)))
 		return newEvent, nil
 
 	case 1:
 		// Heartbeat
-		fmt.Println("OnEvent: Heartbeat received")
+		sesh.SendLogEvent("info", "OnEvent: Heartbeat received")
+		sesh.socketMutex.Lock()
+		err = sesh.Conn.WriteJSON(heartbeatOp{1, atomic.LoadInt64(&sesh.Sequence)})
+		sesh.socketMutex.Unlock()
+		if err != nil {
+			sesh.SendLogEvent("error", fmt.Sprintf("OnEvent: Error sending heartbeat: %v", err))
+			return nil, err
+		}
 		return newEvent, nil
 
 	case 7:
 		// Reconnect
-		fmt.Println("OnEvent: Reconnect received")
+		sesh.SendLogEvent("info", "OnEvent: Reconnect received")
+		sesh.CloseWithCode(websocket.CloseServiceRestart)
+		sesh.reconnect()
 		return newEvent, nil
 
 	case 9:
 		// Invalid Session
-		fmt.Println("OnEvent: Invalid Session received")
+		sesh.SendLogEvent("info", "OnEvent: Invalid Session received")
+		sesh.CloseWithCode(websocket.CloseServiceRestart)
+		var resumable bool
+		if err := json.Unmarshal([]byte(*newEvent.D), &resumable); err != nil {
+			sesh.SendLogEvent("error", fmt.Sprintf("OnEvent: Error unmarshaling invalid session event: %v", err))
+			return newEvent, err
+		}
+
+		if !resumable {
+			sesh.SendLogEvent("info", "OnEvent: Gateway session is not resumable, discarding its information")
+			sesh.ResumeGatewayUrl = ""
+			sesh.SessionID = ""
+			atomic.StoreInt64(&sesh.Sequence, 0)
+		}
+
+		sesh.reconnect()
 		return newEvent, nil
 
 	case 10:
 		// Let the session.Open() handle the Hello event
 		// Hello
-		fmt.Println("OnEvent: Hello received")
+		sesh.SendLogEvent("info", "OnEvent: Hello received")
 		return newEvent, nil
 	
 	case 11:
 		// Heartbeat ACK
-		fmt.Println("OnEvent: Heartbeat ACK received")
+		sesh.SendLogEvent("info", "OnEvent: Heartbeat ACK received")
+		sesh.Lock()
+		sesh.LastHeartbeatAck = time.Now().UTC()
+		sesh.Unlock()
 		return newEvent, nil
 	
 	default:
-		fmt.Printf("OnEvent: Unknown op code: %d\n", newEvent.Op)
+		sesh.SendLogEvent("warning", fmt.Sprintf("OnEvent: Unknown op code: %d", newEvent.Op))
 		return newEvent, nil
 	}
 	
