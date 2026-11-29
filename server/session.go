@@ -172,7 +172,7 @@ func(sesh *Session) OpenWS(ctx context.Context) error {
 	sesh.LastHeartbeatAck = time.Now().UTC()
 
 	var helloEvent helloOp
-	if err = json.Unmarshal(message, &helloEvent); err != nil {
+	if err = json.Unmarshal([]byte(*eventObj.D), &helloEvent); err != nil {
 		err = fmt.Errorf("OpenWS: error unmarshalling helloOp, %s", err)
 		return err
 	}
