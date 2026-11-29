@@ -39,7 +39,6 @@ type Session struct {
 	LoggerChannel chan LoggerEvent
 	HandlerChannel chan IncomingEvent
 	ListenerChannel chan interface{}
-	SendChannel chan OutgoingMessage
 
 	Sequence *int64
 	ResumeGatewayUrl string
