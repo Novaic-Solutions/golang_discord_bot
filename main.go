@@ -28,6 +28,11 @@ func main() {
 		WGroup: &wg,
 	}
 
+	Logger := server.NewLogger(ctx, LoggerChan)
+
+	wg.Go(func() {
+		Logger.StartLogging()
+	})
 	wg.Go(func() {
 		newSession.OpenWS(ctx)
 	})
