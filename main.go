@@ -34,7 +34,11 @@ func main() {
 		Logger.StartLogging()
 	})
 
-	newSession.OpenWS(ctx)
+	err := newSession.OpenWS(ctx)
+	if err != nil {
+		fmt.Printf("Error opening websocket: %v\n", err)
+	}
+	
 
 	wg.Wait()
 
