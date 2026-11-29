@@ -1,12 +1,8 @@
 package server
+
 import (
-	"context"
 	"encoding/json"
 	"fmt"
-	"time"
-
-	"github.com/gorilla/websocket"
-	"github.com/Novaic-Solutions/golang_discord_module/events"
 )
 
 

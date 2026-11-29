@@ -83,7 +83,7 @@ func(sesh *Session) SendLogEvent(level, message string) {
 //      See: https://discord.com/developers/docs/topics/gateway#connecting
 //-----------------------------------------------------------------------------
 func(sesh *Session) OpenWS() error {
-	sesh.SendLogEvent("info", "Opening WebSocket connection")
+	sesh.SendLogEvent("info", "OpenWS: Opening WebSocket connection")
 
 	var err error
 
@@ -104,7 +104,7 @@ func(sesh *Session) OpenWS() error {
 	var gateway string
 	// Get the gateway to use for the Websocket connection
 	if *sesh.Sequence != 0 && sesh.SessionID != "" && sesh.ResumeGatewayUrl != "" {
-		sesh.SendLogEvent("debug", "using resume gateway "+sesh.ResumeGatewayUrl)
+		sesh.SendLogEvent("debug", "OpenWS: using resume gateway "+sesh.ResumeGatewayUrl)
 		gateway = sesh.ResumeGatewayUrl
 	} else {
 		if sesh.Gateway == "" {
@@ -119,16 +119,16 @@ func(sesh *Session) OpenWS() error {
 	//------------------------------------------------------
 	// Connect to the WebSocket
 	//------------------------------------------------------
-	sesh.SendLogEvent("info", "Connecting to Gateway")
+	sesh.SendLogEvent("info", "OpenWS: Connecting to Gateway")
 	sesh.Conn, _, err = sesh.Dialer.Dial(gateway, nil)
 	if err != nil {
-		sesh.SendLogEvent("error", "Failed to connect to Gateway: "+err.Error())
+		sesh.SendLogEvent("error", "OpenWS: Failed to connect to Gateway: "+err.Error())
 		sesh.Gateway = ""
 		sesh.Conn = nil
 		return err
 	}
 
-	sesh.SendLogEvent("info", "Successfully connected to Gateway")
+	sesh.SendLogEvent("info", "OpenWS: Successfully connected to Gateway")
 
 	//------------------------------------------------------
 	// Set close handler for the WebSocket connection
@@ -167,12 +167,12 @@ func(sesh *Session) OpenWS() error {
 		err = fmt.Errorf("expecting Op 10, got Op %d instead", eventObj.Op)
 		return err
 	}
-	sesh.SendLogEvent("info", "Op 10 Hello Packet received from Discord")
+	sesh.SendLogEvent("info", "OpenWS: Op 10 Hello Packet received from Discord")
 	sesh.LastHeartbeatAck = time.Now().UTC()
 
 	var helloEvent helloOp
 	if err = json.Unmarshal(message, &helloEvent); err != nil {
-		err = fmt.Errorf("error unmarshalling helloOp, %s", err)
+		err = fmt.Errorf("OpenWS: error unmarshalling helloOp, %s", err)
 		return err
 	}
 
@@ -186,7 +186,7 @@ func(sesh *Session) OpenWS() error {
 		// Send Op 2 Identity Packet
 		err = sesh.identify()
 		if err != nil {
-			err = fmt.Errorf("error sending identify packet to gateway, %s, %s", sesh.Gateway, err)
+			err = fmt.Errorf("OpenWS: error sending identify packet to gateway, %s, %s", sesh.Gateway, err)
 			return err
 		}
 	} else {
@@ -197,12 +197,12 @@ func(sesh *Session) OpenWS() error {
 		p.Data.SessionID = sesh.SessionID
 		p.Data.Sequence = *sesh.Sequence
 
-		sesh.SendLogEvent("info", "sending resume packet to gateway")
+		sesh.SendLogEvent("info", "OpenWS: sending resume packet to gateway")
 		sesh.Lock()
 		err = sesh.Conn.WriteJSON(p)
 		sesh.Unlock()
 		if err != nil {
-			err = fmt.Errorf("error sending gateway resume packet, %s, %s", sesh.Gateway, err)
+			err = fmt.Errorf("OpenWS: error sending gateway resume packet, %s, %s", sesh.Gateway, err)
 			return err
 		}
 	}
@@ -222,17 +222,17 @@ func(sesh *Session) OpenWS() error {
 
 	if event.T != "READY" && event.T != "RESUMED" {
 		// This is not fatal, but it does not follow their API documentation.
-		sesh.SendLogEvent("warning", fmt.Sprintf("Expected READY/RESUMED, instead got:\n%#v\n", event))
+		sesh.SendLogEvent("warning", fmt.Sprintf("OpenWS: Expected READY/RESUMED, instead got:\n%#v\n", event))
 	} else {
 		readyEvent := new(events.ReadyEvent)
 		err = json.Unmarshal([]byte(*event.D), &readyEvent)
 		if err != nil {
-			sesh.SendLogEvent("error", fmt.Sprintf("Error unmarshaling READY event: %v", err))
+			sesh.SendLogEvent("error", fmt.Sprintf("OpenWS: Error unmarshaling READY event: %v", err))
 		}
 	}
-	sesh.SendLogEvent("info", fmt.Sprintf("First Packet:\n%#v\n", event))
+	sesh.SendLogEvent("info", fmt.Sprintf("OpenWS: First Packet:\n%#v\n", event))
 
-	sesh.SendLogEvent("info", "We are now connected to Discord, emitting connect event")
+	sesh.SendLogEvent("info", "OpenWS: We are now connected to Discord, emitting connect event")
 
 	//------------------------------------------------------
 	// Create listening chan outside of listen, as it needs to happen inside the
@@ -252,7 +252,7 @@ func(sesh *Session) OpenWS() error {
 		sesh.listen(sesh.Conn, sesh.ListenerChannel)
 	})
 
-	sesh.SendLogEvent("info", "exiting")
+	sesh.SendLogEvent("info", "OpenWS: exiting")
 	return nil
 }
 
@@ -279,15 +279,15 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 
 			if sameConnection {
 
-				sesh.SendLogEvent("warning", fmt.Sprintf("error reading from gateway %s websocket, %s", sesh.Gateway, err))
+				sesh.SendLogEvent("warning", fmt.Sprintf("Listen: error reading from gateway %s websocket, %s", sesh.Gateway, err))
 				// There has been an error reading, close the websocket so that
 				// OnDisconnect event is emitted.
 				err := sesh.Close()
 				if err != nil {
-					sesh.SendLogEvent("warning", fmt.Sprintf("error closing session connection, %s", err))
+					sesh.SendLogEvent("warning", fmt.Sprintf("Listen: error closing session connection, %s", err))
 				}
 
-				sesh.SendLogEvent("info", "calling reconnect() now")
+				sesh.SendLogEvent("info", "Listen: calling reconnect() now")
 				sesh.reconnect()
 			}
 
@@ -362,7 +362,7 @@ func (sesh *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interfac
 //-----------------------------------------------------------------------------------------------------
 func (sesh *Session) reconnect() {
 
-	sesh.SendLogEvent("info", "called")
+	sesh.SendLogEvent("info", "Reconnect: called")
 
 	var err error
 
@@ -506,6 +506,7 @@ func (sesh *Session) identify() error {
 	// Send Identify packet to Discord
 
 	//sesh.SendLogEvent("debug", "Identify Packet: \n%#v", payload)
+	sesh.SendLogEvent("info", "Identify: sending identify payload")
 	sesh.socketMutex.Lock()
 	err := sesh.Conn.WriteJSON(payload)
 	sesh.socketMutex.Unlock()
