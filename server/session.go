@@ -42,7 +42,7 @@ type Session struct {
 	SessionChannel chan interface{}
 	ListenerChannel chan interface{}
 
-	Sequence *int64
+	Sequence int64
 	ResumeGatewayUrl string
 	Gateway string
 	SessionID string
@@ -104,7 +104,7 @@ func(sesh *Session) OpenWS(ctx context.Context) error {
 
 	var gateway string
 	// Get the gateway to use for the Websocket connection
-	if *sesh.Sequence != 0 && sesh.SessionID != "" && sesh.ResumeGatewayUrl != "" {
+	if sesh.Sequence != 0 && sesh.SessionID != "" && sesh.ResumeGatewayUrl != "" {
 		sesh.SendLogEvent("debug", "OpenWS: using resume gateway "+sesh.ResumeGatewayUrl)
 		gateway = sesh.ResumeGatewayUrl
 	} else {
@@ -183,7 +183,7 @@ func(sesh *Session) OpenWS(ctx context.Context) error {
 	// connection or Op 6 Resume if we are resuming 
 	// an existing connection.
 	//------------------------------------------------------
-	if sesh.SessionID == "" && *sesh.Sequence == 0 {
+	if sesh.SessionID == "" && sesh.Sequence == 0 {
 		// Send Op 2 Identity Packet
 		err = sesh.identify()
 		if err != nil {
@@ -196,7 +196,7 @@ func(sesh *Session) OpenWS(ctx context.Context) error {
 		p.Op = 6
 		p.Data.Token = sesh.Token
 		p.Data.SessionID = sesh.SessionID
-		p.Data.Sequence = *sesh.Sequence
+		p.Data.Sequence = sesh.Sequence
 
 		sesh.SendLogEvent("info", "OpenWS: sending resume packet to gateway")
 		sesh.Lock()
@@ -341,7 +341,7 @@ func (sesh *Session) heartbeat(ctx context.Context, wsConn *websocket.Conn, list
 		sesh.RLock()
 		last := sesh.LastHeartbeatAck
 		sesh.RUnlock()
-		sequence := atomic.LoadInt64(sesh.Sequence)
+		sequence := atomic.LoadInt64(&sesh.Sequence)
 		sesh.SendLogEvent("debug", fmt.Sprintf("sending gateway websocket heartbeat seq %d", sequence))
 		sesh.socketMutex.Lock()
 		sesh.LastHeartbeatAck = time.Now().UTC()
