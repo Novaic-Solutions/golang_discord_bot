@@ -70,9 +70,9 @@ type ResumeEvent struct {
 }
 
 
-//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 //      Send log event
-//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 func(sesh *Session) SendLogEvent(level, message string) {
 	sesh.LoggerChannel <- LoggerEvent{
 		Level:   level,
@@ -80,10 +80,10 @@ func(sesh *Session) SendLogEvent(level, message string) {
 	}
 }
 
-//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 //      Create a websocket connection to Discord
 //      See: https://discord.com/developers/docs/topics/gateway#connecting
-//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 func(sesh *Session) OpenWS() error {
 	sesh.SendLogEvent("info", "OpenWS: Opening WebSocket connection")
 
@@ -258,10 +258,10 @@ func(sesh *Session) OpenWS() error {
 	return nil
 }
 
-//-----------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 // listen polls the websocket connection for events, it will stop when the
 // listening channel is closed, or an error occurs.
-//-----------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}) {
 
 	sesh.SendLogEvent("info", "Listen() called")
@@ -315,11 +315,11 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 
 // FailedHeartbeatAcks is the Number of heartbeat intervals to wait until forcing a connection restart.
 const FailedHeartbeatAcks time.Duration = 5 * time.Millisecond
-//-----------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 // heartbeat sends regular heartbeats to Discord so it knows the client
 // is still connected.  If you do not send these heartbeats Discord will
 // disconnect the websocket connection after a few seconds.
-//-----------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 func (sesh *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interface{}, heartbeatIntervalMsec time.Duration) {
 
 	sesh.SendLogEvent("info", "Heartbeat called")
@@ -368,11 +368,11 @@ func (sesh *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interfac
 	}
 }
 
-//-----------------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 // reconnect attempts to re-establish a connection to the Discord gateway.
 // It will retry with exponential backoff until it either succeeds or is
 // no longer allowed to reconnect.
-//-----------------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 func (sesh *Session) reconnect() {
 
 	sesh.SendLogEvent("info", "Reconnect: called")
@@ -410,19 +410,19 @@ func (sesh *Session) reconnect() {
 	}
 }
 
-//-----------------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 // Close closes a websocket and stops all listening/heartbeat goroutines.
 // TODO: Add support for Voice WS/UDP
-//-----------------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 func (sesh *Session) Close() error {
 	return sesh.CloseWithCode(websocket.CloseNormalClosure)
 }
 
-//-----------------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 // CloseWithCode closes a websocket using the provided closeCode and stops all
 // listening/heartbeat goroutines.
 // TODO: Add support for Voice WS/UDP connections
-//-----------------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 func (sesh *Session) CloseWithCode(closeCode int) (err error) {
 
 	sesh.SendLogEvent("info", "CloseWithCode: called")
@@ -433,6 +433,7 @@ func (sesh *Session) CloseWithCode(closeCode int) (err error) {
 	if sesh.Conn != nil {
 
 		sesh.SendLogEvent("info", "CloseWithCode: sending close frame")
+
 		// To cleanly close a connection, a client should send a close
 		// frame and wait for the server to close the connection.
 		sesh.socketMutex.Lock()
@@ -462,9 +463,9 @@ func (sesh *Session) CloseWithCode(closeCode int) (err error) {
 	return
 }
 
-//-----------------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 // CloseChannels closes all active session channels (Listener, Handler, Send)
-//-----------------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 func (sesh *Session) CloseChannels() {
 	if sesh.ListenerChannel != nil {
 		sesh.SendLogEvent("info", "CloseChannels: closing listening channel")
@@ -485,7 +486,7 @@ func (sesh *Session) CloseChannels() {
 	// }
 }
 
-//-----------------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------------------------------------------
 func (sesh *Session) identify() error {
 	sesh.SendLogEvent("debug", "Identify() Called")
 
