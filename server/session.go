@@ -39,6 +39,7 @@ type Session struct {
 
 	LoggerChannel chan LoggerEvent
 	HandlerChannel chan HandlerEvent
+	//SendChannel chan 
 	SessionChannel chan interface{}
 	ListenerChannel chan interface{}
 
