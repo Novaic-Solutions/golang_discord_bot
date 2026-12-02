@@ -85,3 +85,36 @@ func NewOutgoingPayload(sendEvent *SendEvent) ([]byte, error) {
 	return json.Marshal(sendEvent)
 }
 
+// package main
+
+// import "fmt"
+
+// type Message struct {
+// 	Content string
+// }
+
+// var eventRegistry = map[string]func() any{
+// 	"MESSAGE_CREATE": func() any {
+// 		return &Message{} // or Message{} for a value
+// 	},
+// }
+
+// func createEvent(eventType string) (any, bool) {
+// 	ctor, ok := eventRegistry[eventType]
+// 	if !ok {
+// 		return nil, false
+// 	}
+// 	return ctor(), true
+// }
+
+// func main() {
+// 	raw, ok := createEvent("MESSAGE_CREATE")
+// 	if !ok {
+// 		fmt.Println("unknown event")
+// 		return
+// 	}
+
+// 	msg := raw.(*Message)
+// 	msg.Content = "Hello!"
+// 	fmt.Printf("Created: %+v\n", msg)
+// }
