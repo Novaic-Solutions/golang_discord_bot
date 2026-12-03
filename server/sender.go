@@ -2,7 +2,7 @@ package server
 
 import (
 	"fmt"
-	"golang.org/x/net/websocket"
+	"github.com/gorilla/websocket"
 )
 
 type SendEvent struct {
@@ -10,24 +10,28 @@ type SendEvent struct {
 	Data interface{}
 }
 
-func (sesh *Session) sender(wsConn *websocket.Conn, sendChan <-chan SendEvent) {
+func (sesh *Session) sender(wsConn *websocket.Conn, listening <-chan interface{}, sendChan <-chan SendEvent) {
 	sesh.SendLogEvent("info", "Sender: Starting")
 
 	for {
 		select {
 		
 		case <-sesh.SeshContext.Done():
-			sesh.SendLogEvent("info", "Sender: Stopping")
+			//sesh.SendLogEvent("info", "Sender: Stopping")
 			return
 
 		case sendEvent := <-sendChan:
 			sesh.socketMutex.Lock()
 			
-			err := wsConn.WriteJSON(sendEvent)
+			err := wsConn.WriteJSON(sendEvent.Data)
 			if err != nil {
 				sesh.SendLogEvent("error", fmt.Sprintf("Sender: Failed to send event: %v", err))
 			}
+
 			sesh.socketMutex.Unlock()
+		case <-listening:
+			return
 		}
 	}
+
 }

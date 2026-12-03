@@ -17,14 +17,14 @@ func main() {
 
 	LoggerChan := make(chan server.LoggerEvent, 100)
 	HandlerChan := make(chan server.HandlerEvent, 100)
-	SessionChan := make(chan interface{}, 1)
+	SendChannel := make(chan server.SendEvent, 100)
 
 	newSession := server.Session{
 		Token: "",
 		ShouldReconnectOnError: true,
 		LoggerChannel: LoggerChan,
 		HandlerChannel: HandlerChan,
-		SessionChannel: SessionChan,
+		SendChannel: SendChannel,
 		WGroup: &wg,
 		SeshContext: ctx,
 	}

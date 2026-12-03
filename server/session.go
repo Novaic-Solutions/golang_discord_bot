@@ -39,8 +39,8 @@ type Session struct {
 
 	LoggerChannel chan LoggerEvent
 	HandlerChannel chan HandlerEvent
-	//SendChannel chan 
-	SessionChannel chan interface{}
+	SendChannel chan SendEvent
+	//SessionChannel chan interface{}
 	ListenerChannel chan interface{}
 
 	Sequence int64
@@ -244,7 +244,7 @@ func(sesh *Session) OpenWS() error {
 	//------------------------------------------------------
 	sesh.ListenerChannel = make(chan interface{})
 
-	//------------------------------------------------------v
+	//------------------------------------------------------
 	// Start sending heartbeats and reading messages from Discord.
 	//------------------------------------------------------
 	sesh.WGroup.Go(func() {
@@ -253,6 +253,10 @@ func(sesh *Session) OpenWS() error {
 
 	sesh.WGroup.Go(func() {
 		sesh.listen(sesh.Conn, sesh.ListenerChannel)
+	})
+
+	sesh.WGroup.Go(func() {
+		sesh.sender(sesh.Conn, sesh.ListenerChannel, sesh.SendChannel)
 	})
 
 	sesh.SendLogEvent("info", "OpenWS: exiting")
@@ -268,12 +272,6 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 	sesh.SendLogEvent("info", "Listen() called")
 
 	for {
-		select {
-		case <-sesh.SeshContext.Done():
-			return
-		default:
-		}
-
 		_, message, err := wsConn.ReadMessage()
 
 		if err != nil {
@@ -305,6 +303,9 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 		select {
 
 		case <-listening:
+			return
+
+		case <-sesh.SeshContext.Done():
 			return
 
 		default:
