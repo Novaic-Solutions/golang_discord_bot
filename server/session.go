@@ -244,9 +244,9 @@ func(sesh *Session) OpenWS() error {
 	//------------------------------------------------------
 	sesh.ListenerChannel = make(chan interface{})
 
-	//------------------------------------------------------
+	//----------------------------------------------------------------------------------------
 	// Start sending heartbeats and reading messages from Discord.
-	//------------------------------------------------------
+	//----------------------------------------------------------------------------------------
 	sesh.WGroup.Go(func() {
 		sesh.heartbeat(sesh.Conn, sesh.ListenerChannel, helloEvent.HeartbeatInterval)
 	})
@@ -263,57 +263,6 @@ func(sesh *Session) OpenWS() error {
 	return nil
 }
 
-//-----------------------------------------------------------------------------------------------------------------------------------------
-// listen polls the websocket connection for events, it will stop when the
-// listening channel is closed, or an error occurs.
-//-----------------------------------------------------------------------------------------------------------------------------------------
-func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}) {
-
-	sesh.SendLogEvent("info", "Listen() called")
-
-	for {
-		_, message, err := wsConn.ReadMessage()
-
-		if err != nil {
-
-			// Detect if we have been closed manually. If a Close() has already
-			// happened, the websocket we are listening on will be different to
-			// the current session. because its recreated when open is called.
-			sesh.RLock()
-			sameConnection := sesh.Conn == wsConn
-			sesh.RUnlock()
-
-			if sameConnection {
-
-				sesh.SendLogEvent("warning", fmt.Sprintf("Listen: error reading from gateway %s websocket, %s", sesh.Gateway, err))
-				// There has been an error reading, close the websocket so that
-				// OnDisconnect event is emitted.
-				err := sesh.Close()
-				if err != nil {
-					sesh.SendLogEvent("warning", fmt.Sprintf("Listen: error closing session connection, %s", err))
-				}
-
-				sesh.SendLogEvent("info", "Listen: calling reconnect() now")
-				sesh.reconnect()
-			}
-
-			return
-		}
-
-		select {
-
-		case <-listening:
-			return
-
-		case <-sesh.SeshContext.Done():
-			return
-
-		default:
-			sesh.OnEvent(message)
-
-		}
-	}
-}
 
 // FailedHeartbeatAcks is the Number of heartbeat intervals to wait until forcing a connection restart.
 const FailedHeartbeatAcks time.Duration = 5 * time.Millisecond
@@ -423,7 +372,6 @@ func (sesh *Session) Close() error {
 //-----------------------------------------------------------------------------------------------------------------------------------------
 // CloseWithCode closes a websocket using the provided closeCode and stops all
 // listening/heartbeat goroutines.
-// TODO: Add support for Voice WS/UDP connections
 //-----------------------------------------------------------------------------------------------------------------------------------------
 func (sesh *Session) CloseWithCode(closeCode int) (err error) {
 
@@ -460,8 +408,6 @@ func (sesh *Session) CloseWithCode(closeCode int) (err error) {
 	sesh.Unlock()
 
 	sesh.SendLogEvent("info", "CloseWithCode: emit disconnect event")
-	//sesh.handleEvent(disconnectEventType, &Disconnect{})
-
 	return
 }
 
@@ -481,11 +427,11 @@ func (sesh *Session) CloseChannels() {
 		sesh.HandlerChannel = nil
 	}
 
-	// if sesh.SendChannel != nil {
-	// 	sesh.SendLogEvent("info", "CloseChannels: closing send channel")
-	// 	close(sesh.SendChannel)
-	// 	sesh.SendChannel = nil
-	// }
+	if sesh.SendChannel != nil {
+		sesh.SendLogEvent("info", "CloseChannels: closing send channel")
+		close(sesh.SendChannel)
+		sesh.SendChannel = nil
+	}
 }
 
 //-----------------------------------------------------------------------------------------------------------------------------------------
