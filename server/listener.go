@@ -24,8 +24,6 @@ type ListenerEvent struct {
 	Data any
 }
 
-
-
 //-----------------------------------------------------------------------------------------------------------------------------------------
 // listen polls the websocket connection for events, it will stop when the
 // listening channel is closed, or an error occurs.
