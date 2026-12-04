@@ -30,6 +30,7 @@ func (sesh *Session) sender(wsConn *websocket.Conn, listening <-chan interface{}
 
 			sesh.socketMutex.Unlock()
 		case <-listening:
+			fmt.Println("Sender: Listening channel closed")
 			return
 		}
 	}
