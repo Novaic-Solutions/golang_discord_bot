@@ -4,6 +4,11 @@ import (
 	"github.com/Novaic-Solutions/golang_discord_module/data"
 )
 
+
+type GatewayEvent interface {
+	EventType() string
+}
+
 // Opcode constants for Discord Gateway Recieve Events
 
 // Dispatch        -> 0   - Dispatched when an event occurs, used for most events
@@ -13,8 +18,14 @@ import (
 // Hello           -> 10   - Sent by the server to the client to initiate the connection and provide the heartbeat interval
 // Heartbeat ACK   -> 11   - Sent by the server to acknowledge a received heartbeat
 
+
+
 type HelloEvent struct {
 	Heartbeat_interval int `json:"heartbeat_interval,omitempty"`
+}
+
+func (e *HelloEvent) EventType() string {
+	return "HELLO"
 }
 
 type ReadyEvent struct {
@@ -27,12 +38,21 @@ type ReadyEvent struct {
 	Application        *data.Application       `json:"application,omitempty"`
 }
 
+func (e *ReadyEvent) EventType() string {
+	return "READY"
+}
+
 type ResumedEvent struct {
 	Shard *[]int `json:"shard,omitempty"`
 }
 
+func (e *ResumedEvent) EventType() string {
+	return "RESUMED"
+}
+
 // Auto Moderation
 // inner payload (d) is an AutoModerationRule
+type AutoModeration
 
 type AutoModerationActionExecution struct {
 	Guild_id                *string                    `json:"guild_id,omitempty"`
@@ -47,6 +67,11 @@ type AutoModerationActionExecution struct {
 	Matched_keyword         *string                    `json:"matched_keyword,omitempty"`
 	Matched_content         *string                    `json:"matched_content,omitempty"`
 }
+
+func (e *AutoModerationActionExecution) EventType() string {
+	return "AUTO_MODERATION_ACTION_EXECUTION"
+}
+
 
 // CHANNEL
 // inner payload (d) is a Channel object
