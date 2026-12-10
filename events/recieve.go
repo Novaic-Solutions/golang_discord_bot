@@ -50,9 +50,33 @@ func (e *ResumedEvent) EventType() string {
 	return "RESUMED"
 }
 
+//----------------------------------------------------
 // Auto Moderation
 // inner payload (d) is an AutoModerationRule
-type AutoModeration
+//----------------------------------------------------
+type AutoModerationRuleCreate struct {
+	*data.AutoModerationRule
+}
+
+func (e *AutoModerationRuleCreate) EventType() string {
+	return "AUTO_MODERATION_RULE_CREATE"
+}
+
+type AutoModerationRuleUpdate struct {
+	*data.AutoModerationRule
+}
+
+func (e *AutoModerationRuleUpdate) EventType() string {
+	return "AUTO_MODERATION_RULE_UPDATE"
+}
+
+type AutoModerationRuleDelete struct {
+	*data.AutoModerationRule
+}
+
+func (e *AutoModerationRuleDelete) EventType() string {
+	return "AUTO_MODERATION_RULE_DELETE"
+}
 
 type AutoModerationActionExecution struct {
 	Guild_id                *string                    `json:"guild_id,omitempty"`
@@ -73,11 +97,41 @@ func (e *AutoModerationActionExecution) EventType() string {
 }
 
 
+//----------------------------------------------------
 // CHANNEL
 // inner payload (d) is a Channel object
+//----------------------------------------------------
+type ChannelCreate struct {
+	*data.Channel
+}
+
+func (e *ChannelCreate) EventType() string {
+	return "CHANNEL_CREATE"
+}
+
+type ChannelUpdate struct {
+	*data.Channel
+}
+
+func (e *ChannelUpdate) EventType() string {
+	return "CHANNEL_UPDATE"
+}
+
+type ChannelDelete struct {
+	*data.Channel
+}
+
+func (e *ChannelDelete) EventType() string {
+	return "CHANNEL_DELETE"
+}
+
 type ChannelInfo struct {
 	Guild_id *string               `json:"guild_id,omitempty"`
 	Channels *[]ChannelInfoChannel `json:"channels,omitempty"`
+}
+
+func (e *ChannelInfo) EventType() string {
+	return "CHANNEL_INFO"
 }
 
 type ChannelInfoChannel struct {
@@ -86,16 +140,31 @@ type ChannelInfoChannel struct {
 	Voice_start_time *int    `json:"voice_start_time,omitempty"` // unix timestamp
 }
 
+func (e *ChannelInfoChannel) EventType() string {
+	return "CHANNEL_INFO_CHANNEL"
+}
+
+//------------------------------------------------------
+// VOICE CHANNEL
+//------------------------------------------------------
 type VoiceChannelStatusUpdate struct {
 	Id       *string `json:"id,omitempty"`
 	Guild_id *string `json:"guild_id,omitempty"`
 	Status   *string `json:"status,omitempty"` // unix timestamp
 }
 
+func (e *VoiceChannelStatusUpdate) EventType() string {
+	return "VOICE_CHANNEL_STATUS_UPDATE"
+}
+
 type VoiceChannelStartTimeUpdate struct {
 	Id               *string `json:"id,omitempty"`
 	Guild_id         *string `json:"guild_id,omitempty"`
 	Voice_start_time *int    `json:"voice_start_time,omitempty"` // unix timestamp
+}
+
+func (e *VoiceChannelStartTimeUpdate) EventType() string {
+	return "VOICE_CHANNEL_START_TIME_UPDATE"
 }
 
 // Thread  Events
