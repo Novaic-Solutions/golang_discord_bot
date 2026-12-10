@@ -167,13 +167,35 @@ func (e *VoiceChannelStartTimeUpdate) EventType() string {
 	return "VOICE_CHANNEL_START_TIME_UPDATE"
 }
 
+//----------------------------------------------------
 // Thread  Events
-
+//----------------------------------------------------
 // ThreadCreate  - inner payload (d) is a Thread object
+type ThreadCreate struct {
+	*data.Channel
+}
+
+func (e *ThreadCreate) EventType() string {
+	return "THREAD_CREATE"
+}
 
 // ThreadUpdate  - inner payload (d) is a Thread object
+type ThreadUpdate struct {
+	*data.Channel
+}
+
+func (e *ThreadUpdate) EventType() string {
+	return "THREAD_UPDATE"
+}
 
 // ThreadDelete  - inner payload (d) is a Thread object
+type ThreadDelete struct {
+	*data.Channel
+}
+
+func (e *ThreadDelete) EventType() string {
+	return "THREAD_DELETE"
+}
 
 // ThreadListSync  - inner payload (d) is a Thread List Sync object
 type ThreadListSync struct {
@@ -181,6 +203,10 @@ type ThreadListSync struct {
 	Channel_ids *[]string            `json:"channel_ids,omitempty"`
 	Threads     *[]data.Channel      `json:"threads,omitempty"`
 	Members     *[]data.ThreadMember `json:"members,omitempty"`
+}
+
+func (e *ThreadListSync) EventType() string {
+	return "THREAD_LIST_SYNC"
 }
 
 // ThreadMemberUpdate  - inner payload (d) is a Thread Member object
@@ -191,6 +217,10 @@ type ThreadMemberUpdate struct {
 	Member   *data.ThreadMember `json:"member,omitempty"`
 }
 
+func (e *ThreadMemberUpdate) EventType() string {
+	return "THREAD_MEMBER_UPDATE"
+}
+
 type ThreadMemberUpdateEvent struct {
 	Id                  *string              `json:"id,omitempty"`
 	Guild_id            *string              `json:"guild_id,omitempty"`
@@ -199,17 +229,52 @@ type ThreadMemberUpdateEvent struct {
 	Removed_members_ids *[]string            `json:"removed_members_ids,omitempty"`
 }
 
+func (e *ThreadMemberUpdateEvent) EventType() string {
+	return "THREAD_MEMBER_UPDATE"
+}
+
 type ChannelPinsUpdate struct {
 	Guild_id           *string `json:"guild_id,omitempty"`
 	Channel_id         *string `json:"channel_id,omitempty"`
 	Last_pin_timestamp *string `json:"last_pin_timestamp,omitempty"` // unix timestamp
 }
+func (e *ChannelPinsUpdate) EventType() string {
+	return "CHANNEL_PINS_UPDATE"
+}
 
+//----------------------------------------------------
 // Entitlements
-
+//----------------------------------------------------
 // EntitlementCreate  - inner payload (d) is an Entitlement object
+type EntitlementCreate struct {
+	*data.Entitlement
+}
+
+func (e *EntitlementCreate) EventType() string {
+	return "ENTITLEMENT_CREATE"
+}
+
 // EntitlementUpdate  - inner payload (d) is an Entitlement object
+type EntitlementUpdate struct {
+	*data.Entitlement
+}
+
+func (e *EntitlementUpdate) EventType() string {
+	return "ENTITLEMENT_UPDATE"
+}
+
 // EntitlementDelete  - inner payload (d) is an Entitlement object
+type EntitlementDelete struct {
+	*data.Entitlement
+}
+
+func (e *EntitlementDelete) EventType() string {
+	return "ENTITLEMENT_DELETE"
+}
+
+//--------------------------------------------------------
+// Guild Events
+//--------------------------------------------------------
 
 type GuildCreate struct {
 	Joined_at              *string                     `json:"joined_at,omitempty"` // unix timestamp
