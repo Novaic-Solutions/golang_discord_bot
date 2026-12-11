@@ -277,18 +277,19 @@ func (e *EntitlementDelete) EventType() string {
 //--------------------------------------------------------
 
 type GuildCreate struct {
-	Joined_at              *string                     `json:"joined_at,omitempty"` // unix timestamp
-	Large                  *bool                       `json:"large,omitempty"`
-	Unavailable            *bool                       `json:"unavailable,omitempty"`
-	Member_count           *int                        `json:"member_count,omitempty"`
-	Voice_states           *[]data.VoiceState          `json:"voice_states,omitempty"`
-	Members                *[]data.GuildMember         `json:"members,omitempty"`
-	Channels               *[]data.Channel             `json:"channels,omitempty"`
-	Threads                *[]data.Channel             `json:"threads,omitempty"`
-	Presences              *[]Presence                 `json:"presences,omitempty"`
-	Stage_instances        *[]data.StageInstance       `json:"stage_instances,omitempty"`
-	Guild_scheduled_events *[]data.GuildScheduledEvent `json:"guild_scheduled_events,omitempty"`
-	Soundboard_sounds      *[]data.Soundboard          `json:"soundboard_sounds,omitempty"`
+	*data.Guild
+	Joined_at              string                      `json:"joined_at"` // unix timestamp
+	Large                  bool                        `json:"large"`
+	Unavailable            bool                        `json:"unavailable"`
+	Member_count           int                         `json:"member_count"`
+	Voice_states           []data.VoiceState           `json:"voice_states"`
+	Members                []data.GuildMember          `json:"members"`
+	Channels               []data.Channel              `json:"channels"`
+	Threads                []data.Channel              `json:"threads"`
+	Presences              []Presence                  `json:"presences"`
+	Stage_instances        []data.StageInstance        `json:"stage_instances"`
+	Guild_scheduled_events []data.GuildScheduledEvent  `json:"guild_scheduled_events"`
+	Soundboard_sounds      []data.Soundboard           `json:"soundboard_sounds"`
 }
 
 func (e *GuildCreate) EventType() string {
