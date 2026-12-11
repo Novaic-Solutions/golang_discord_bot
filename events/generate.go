@@ -153,7 +153,7 @@ var eventFactories = map[string]EventFactory{
 	"RATE_LIMITED": decodeTyped[RateLimited],	
 }
 
-func dispatchEnvelope(rawJSON string) (any, error) {
+func generateReceivedEvent(rawJSON string) (any, error) {
 	var env RecieveEvent
 	if err := json.Unmarshal([]byte(rawJSON), &env); err != nil {
 		return nil, fmt.Errorf("invalid envelope: %w", err)
