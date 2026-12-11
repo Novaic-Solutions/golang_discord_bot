@@ -21,7 +21,7 @@ type GatewayEvent interface {
 
 
 type HelloEvent struct {
-	Heartbeat_interval int `json:"heartbeat_interval,omitempty"`
+	Heartbeat_interval int `json:"heartbeat_interval"`
 }
 
 func (e *HelloEvent) EventType() string {
@@ -296,6 +296,22 @@ func (e *GuildCreate) EventType() string {
 }
 
 // GuildUpdate  - inner payload (d) is a Guild object
+
+type GuildUpdate struct {
+	*data.Guild
+}
+
+func (e *GuildUpdate) EventType() string {
+	return "GUILD_UPDATE"
+}
+
+type GuildDelete struct {
+	*data.Guild
+}
+
+func (e *GuildDelete) EventType() string {
+	return "GUILD_DELETE"
+}
 // GuildDelete  - Sent when a guild becomes or was already unavailable, or when
 //                a user leaves or is removed.
 //                Inner payload (d) is an Unavailable Guild object
