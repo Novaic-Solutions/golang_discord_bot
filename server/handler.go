@@ -1,43 +1,35 @@
 package server
 
 import (
-	"context"
 	"fmt"
-	"time"
 	"github.com/Novaic-Solutions/golang_discord_module/events"
 )
 
-type Handler struct {
-	IncomingEvents <-chan events.GatewayEvent
-	LoggerChan chan<- LoggerEvent
-	Context context.Context
-}
-
-func (handler *Handler) Log(level, message string) {
-	handler.LoggerChan <- LoggerEvent{
-		Level:   level,
-		Message: message,
-	}
-}
+// type Handler struct {
+// 	IncomingEvents <-chan events.GatewayEvent
+// 	LoggerChan chan<- LoggerEvent
+// 	Context context.Context
+// }
 
 //------------------------------------------------------------------------------------
 //     Event handler loop
 //     Processes Dispatch (opcode 0) events received from the event listener.
 //------------------------------------------------------------------------------------
-func(handler *Handler) EventHandler() {
+func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-chan events.GatewayEvent, sendChan <-chan SendEvent) {
 	for {
 		select {
-		case <-handler.Context.Done():
-			handler.Log("INFO", "EventHandler: Context cancelled, stopping event handler loop.")
+
+		case <-sesh.SeshContext.Done():
 			return
-		
-		case event := <-handler.IncomingEvents:
+
+		case event := <-handlerChan:
 			// Process incoming events here
-			handler.Log("INFO", fmt.Sprintf("EventHandler: Received event: %+v", event))
-		
-		default:
-			time.Sleep(time.Millisecond * 50)
-			continue
+			sesh.SendLogEvent("INFO", fmt.Sprintf("EventHandler: Received event: %+v", event))
+
+		case <-listening:
+			fmt.Println("Handler: Listening Channel Closed")
+			return
+
 		}
 	}
 }
