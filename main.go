@@ -8,6 +8,7 @@ import (
 	"sync"
 	"syscall"
 	"github.com/Novaic-Solutions/golang_discord_module/server"
+	"github.com/Novaic-Solutions/golang_discord_module/events"
 )
 
 func main() {
@@ -16,7 +17,7 @@ func main() {
 	var wg sync.WaitGroup
 
 	LoggerChan := make(chan server.LoggerEvent, 100)
-	HandlerChan := make(chan server.HandlerEvent, 100)
+	HandlerChan := make(chan events.GatewayEvent, 100)
 	SendChannel := make(chan server.SendEvent, 100)
 
 	newSession := server.Session{

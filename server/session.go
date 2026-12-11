@@ -38,7 +38,7 @@ type Session struct {
 	Conn   *websocket.Conn
 
 	LoggerChannel chan LoggerEvent
-	HandlerChannel chan HandlerEvent
+	HandlerChannel chan events.GatewayEvent
 	SendChannel chan SendEvent
 	//SessionChannel chan interface{}
 	ListenerChannel chan interface{}

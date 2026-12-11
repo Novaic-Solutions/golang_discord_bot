@@ -4,16 +4,11 @@ import (
 	"context"
 	"fmt"
 	"time"
+	"github.com/Novaic-Solutions/golang_discord_module/events"
 )
 
-//---------------
-type HandlerEvent struct {
-	Type string
-	Data any
-}
-
 type Handler struct {
-	IncomingEvents <-chan HandlerEvent
+	IncomingEvents <-chan events.GatewayEvent
 	LoggerChan chan<- LoggerEvent
 	Context context.Context
 }
