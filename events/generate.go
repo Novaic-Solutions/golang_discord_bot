@@ -170,20 +170,3 @@ func generateReceivedEvent(rawJSON []byte) (any, error) {
 
 	return factory(*env.D)
 }
-
-// func NewIncomingEvent(data []byte) (*RecieveEvent, error) {
-// 	var event RecieveEvent
-// 	err := json.Unmarshal(data, &event)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	return &event, nil
-// }
-
-
-
-// func NewOutgoingPayload(sendEvent *SendEvent) ([]byte, error) {
-// 	return json.Marshal(sendEvent)
-// }
-
-
