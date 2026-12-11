@@ -437,8 +437,27 @@ func (e *GuildRoleDelete) EventType() string {
 }
 
 // GuildScheduledEventCreate - inner payload (d) is a GuildScheduledEvent object
+type GuildScheduledEventCreate struct {
+	*data.GuildScheduledEvent
+}
+func (e *GuildScheduledEventCreate) EventType() string {
+	return "GUILD_SCHEDULED_EVENT_CREATE"
+}
 // GuildScheduledEventUpdate - inner payload (d) is a GuildScheduledEvent object
+type GuildScheduledEventUpdate struct {
+	*data.GuildScheduledEvent
+}
+func (e *GuildScheduledEventUpdate) EventType() string {
+	return "GUILD_SCHEDULED_EVENT_UPDATE"
+}
+
 // GuildScheduledEventDelete - inner payload (d) is a GuildScheduledEvent object
+type GuildScheduledEventDelete struct {
+	*data.GuildScheduledEvent
+}
+func (e *GuildScheduledEventDelete) EventType() string {
+	return "GUILD_SCHEDULED_EVENT_DELETE"
+}
 
 type GuildScheduledEventUserAdd struct {
 	Guild_scheduled_event_id *string `json:"guild_scheduled_event_id,omitempty"`
@@ -459,7 +478,19 @@ func (e *GuildScheduledEventUserRemove) EventType() string {
 }
 
 // GuildSoundboardSoundCreate - inner payload (d) is a SoundboardSound object
+type GuildSoundboardSoundCreate struct {
+	*data.Soundboard
+}
+func (e *GuildSoundboardSoundCreate) EventType() string {
+	return "GUILD_SOUNDBOARD_SOUND_CREATE"
+}
 // GuildSoundboardSoundUpdate - inner payload (d) is a SoundboardSound object
+type GuildSoundboardSoundUpdate struct {
+	*data.Soundboard
+}
+func (e *GuildSoundboardSoundUpdate) EventType() string {
+	return "GUILD_SOUNDBOARD_SOUND_UPDATE"
+}
 
 type GuildSoundboardSoundDelete struct {
 	Sound_id *string `json:"sound_id,omitempty"`
@@ -467,14 +498,6 @@ type GuildSoundboardSoundDelete struct {
 }
 func (e *GuildSoundboardSoundDelete) EventType() string {
 	return "GUILD_SOUNDBOARD_SOUND_DELETE"
-}
-
-type GuildSoundboardSoundUpdate struct {
-	Soundboard_sounds *data.Soundboard `json:"soundboard_sounds,omitempty"`
-	Guild_id          *string          `json:"guild_id,omitempty"`
-}
-func (e *GuildSoundboardSoundUpdate) EventType() string {
-	return "GUILD_SOUNDBOARD_SOUND_UPDATE"
 }
 
 // SoundboardSounds - Sent in response to a request for the list of soundboard sounds in a guild
@@ -493,6 +516,22 @@ func (e *SoundboardSounds) EventType() string {
 // IntegrationUpdate - inner payload (d) is an Integration object with user omitted
 //
 //	and guild_id added
+type IntegrationCreate struct {
+	*data.Integration
+	Guild_id *string `json:"guild_id,omitempty"`
+}
+func (e *IntegrationCreate) EventType() string {
+	return "INTEGRATION_CREATE"
+}
+
+type IntegrationUpdate struct {
+	*data.Integration
+	Guild_id *string `json:"guild_id,omitempty"`
+}
+func (e *IntegrationUpdate) EventType() string {
+	return "INTEGRATION_UPDATE"
+}
+
 type IntegrationDelete struct {
 	Id             *string `json:"id,omitempty"`
 	Guild_id       *string `json:"guild_id,omitempty"`
@@ -553,6 +592,13 @@ func (e *MessageCreate) EventType() string {
 }
 
 // MessageUpdate - Inner payload is the same as MessageCreate
+type MessageUpdate struct {
+	Guild_id     *string           `json:"guild_id,omitempty"`
+	Member       *data.GuildMember `json:"member,omitempty"`
+	Mentions     *[]data.User      `json:"mentions,omitempty"`
+	Channel_type *int              `json:"channel_type,omitempty"`
+}
+
 func (e *MessageUpdate) EventType() string {
 	return "MESSAGE_UPDATE"
 }
@@ -690,26 +736,14 @@ type Activity struct {
 	Buttons             *[]ActivityButton  `json:"buttons,omitempty"`
 }
 
-func (e *Activity) EventType() string {
-	return "ACTIVITY"
-}
-
 type ActivityButton struct {
 	Label *string `json:"label,omitempty"`
 	Url   *string `json:"url,omitempty"`
 }
 
-func (e *ActivityButton) EventType() string {
-	return "ACTIVITY_BUTTON"
-}
-
 type ActivityParty struct {
 	Id   *string `json:"id,omitempty"`
 	Size *[]int  `json:"size,omitempty"`
-}
-
-func (e *ActivityParty) EventType() string {
-	return "ACTIVITY_PARTY"
 }
 
 type ActivitySecrets struct {
@@ -776,23 +810,47 @@ func (e *WebhookUpdate) EventType() string {
 //------------------------------------------------------------
 //                      Interactions
 //------------------------------------------------------------
-
 // InteractionCreate - Inner payload is an interaction object
 //                     Sent when a user uses an application command
 //                     or interacts with a message component.
 
+type InteractionCreate struct {
+	*data.Interaction
+}
+func (e *InteractionCreate) EventType() string {
+	return "INTERACTION_CREATE"
+}
+
 //------------------------------------------------------------
 //                      StageInstances
 //------------------------------------------------------------
-
 // StageInstanceCreate - Inner payload is a stage instance object
 //                     Sent when a stage instance is created.
+type StageInstanceCreate struct {
+	*data.StageInstance
+}
+func (e *StageInstanceCreate) EventType() string {
+	return "STAGE_INSTANCE_CREATE"
+}
+
 
 // StageInstanceUpdate - Inner payload is a stage instance object
 //                     Sent when a stage instance is updated.
+type StageInstanceUpdate struct {
+	*data.StageInstance
+}
+func (e *StageInstanceUpdate) EventType() string {
+	return "STAGE_INSTANCE_UPDATE"
+}
 
 // StageInstanceDelete - Inner payload is a stage instance object
 //                     Sent when a stage instance is deleted.
+type StageInstanceDelete struct {
+	*data.StageInstance
+}
+func (e *StageInstanceDelete) EventType() string {
+	return "STAGE_INSTANCE_DELETE"
+}
 
 //------------------------------------------------------------
 //                      Subscriptions
@@ -820,12 +878,20 @@ type MessagePollVoteAdd struct {
 	Answer_id  *string `json:"answer_id,omitempty"`
 }
 
+func (e *MessagePollVoteAdd) EventType() string {
+	return "MESSAGE_POLL_VOTE_ADD"
+}
+
 type MessagePollVoteRemove struct {
 	User_id    *string `json:"user_id,omitempty"`
 	Channel_id *string `json:"channel_id,omitempty"`
 	Message_id *string `json:"message_id,omitempty"`
 	Guild_id   *string `json:"guild_id,omitempty"`
 	Answer_id  *string `json:"answer_id,omitempty"`
+}
+
+func (e *MessagePollVoteRemove) EventType() string {
+	return "MESSAGE_POLL_VOTE_REMOVE"
 }
 
 //------------------------------------------------------------
@@ -836,6 +902,9 @@ type RateLimited struct {
 	Opcode      int               `json:"opcode,omitempty"`
 	Retry_after float64           `json:"retry_after,omitempty"`
 	Meta        RateLimitMetadata `json:"meta,omitempty"`
+}
+func (e *RateLimited) EventType() string {
+	return "RATE_LIMITED"
 }
 
 type RateLimitMetadata struct {
