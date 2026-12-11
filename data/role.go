@@ -4,7 +4,7 @@ type Role struct {
 	Id            string      `json:"id"`
 	Name          string      `json:"name"`
 	Color         int         `json:"color"`
-	Colors        []RoleColor `json:"colors,omitempty"`
+	Colors        RoleColor   `json:"colors"`
 	Hoist         bool        `json:"hoist"`
 	Icon          *string     `json:"icon,omitempty"`
 	Unicode_emoji *string     `json:"unicode_emoji,omitempty"`
