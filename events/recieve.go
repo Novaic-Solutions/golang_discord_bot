@@ -291,6 +291,10 @@ type GuildCreate struct {
 	Soundboard_sounds      *[]data.Soundboard          `json:"soundboard_sounds,omitempty"`
 }
 
+func (e *GuildCreate) EventType() string {
+	return "GUILD_CREATE"
+}
+
 // GuildUpdate  - inner payload (d) is a Guild object
 // GuildDelete  - Sent when a guild becomes or was already unavailable, or when
 //                a user leaves or is removed.
@@ -300,10 +304,18 @@ type GuildAuditLogEntryCreate struct {
 	Guild_id *string `json:"guild_id,omitempty"`
 }
 
+func (e *GuildAuditLogEntryCreate) EventType() string {
+	return "GUILD_AUDIT_LOG_ENTRY_CREATE"
+}
+
 // GuildBanAdd
 type GuildBanAdd struct {
 	Guild_id *string    `json:"guild_id,omitempty"`
 	User     *data.User `json:"user,omitempty"`
+}
+
+func (e *GuildBanAdd) EventType() string {
+	return "GUILD_BAN_ADD"
 }
 
 type GuildBanRemove struct {
@@ -311,9 +323,17 @@ type GuildBanRemove struct {
 	User     *data.User `json:"user,omitempty"`
 }
 
+func (e *GuildBanRemove) EventType() string {
+	return "GUILD_BAN_REMOVE"
+}
+
 type GuildEmojisUpdate struct {
 	Guild_id *string       `json:"guild_id,omitempty"`
 	Emojis   *[]data.Emoji `json:"emojis,omitempty"`
+}
+
+func (e *GuildEmojisUpdate) EventType() string {
+	return "GUILD_EMOJIS_UPDATE"
 }
 
 type GuildStickersUpdate struct {
@@ -321,13 +341,25 @@ type GuildStickersUpdate struct {
 	Stickers *[]data.Sticker `json:"stickers,omitempty"`
 }
 
+func (e *GuildStickersUpdate) EventType() string {
+	return "GUILD_STICKERS_UPDATE"
+}
+
 type GuildIntegrationsUpdate struct {
 	Guild_id *string `json:"guild_id,omitempty"`
+}
+
+func (e *GuildIntegrationsUpdate) EventType() string {
+	return "GUILD_INTEGRATIONS_UPDATE"
 }
 
 // GuildMemberAdd  - inner payload (d) is a GuildMember object plus the guild_id
 type GuildMemberAdd struct {
 	Guild_id *string `json:"guild_id,omitempty"`
+}
+
+func (e *GuildMemberAdd) EventType() string {
+	return "GUILD_MEMBER_ADD"
 }
 
 // GuildMemberRemove - inner payload (d) is a User object plus the guild_id
@@ -336,6 +368,10 @@ type GuildMemberAdd struct {
 type GuildMemberRemove struct {
 	Guild_id *string    `json:"guild_id,omitempty"`
 	User     *data.User `json:"user,omitempty"`
+}
+
+func (e *GuildMemberRemove) EventType() string {
+	return "GUILD_MEMBER_REMOVE"
 }
 
 // GuildMemberUpdate - inner payload (d) is a GuildMember object plus the guild_id
@@ -359,6 +395,10 @@ type GuildMemberUpdate struct {
 	Collectibles                 *[]data.Collectible    `json:"collectibles,omitempty"`
 }
 
+func (e *GuildMemberUpdate) EventType() string {
+	return "GUILD_MEMBER_UPDATE"
+}
+
 type GuildMemberChunk struct {
 	Guild_id    *string             `json:"guild_id,omitempty"`
 	Members     *[]data.GuildMember `json:"members,omitempty"`
@@ -369,19 +409,31 @@ type GuildMemberChunk struct {
 	Nonce       *string             `json:"nonce,omitempty"`
 }
 
+func (e *GuildMemberChunk) EventType() string {
+	return "GUILD_MEMBER_CHUNK"
+}	
+
 type GuildRoleCreate struct {
 	Guild_id *string    `json:"guild_id,omitempty"`
 	Role     *data.Role `json:"role,omitempty"`
 }
-
+func (e *GuildRoleCreate) EventType() string {
+	return "GUILD_ROLE_CREATE"
+}
 type GuildRoleUpdate struct {
 	Guild_id *string    `json:"guild_id,omitempty"`
 	Role     *data.Role `json:"role,omitempty"`
+}
+func (e *GuildRoleUpdate) EventType() string {
+	return "GUILD_ROLE_UPDATE"
 }
 
 type GuildRoleDelete struct {
 	Guild_id *string `json:"guild_id,omitempty"`
 	Role_id  *string `json:"role_id,omitempty"`
+}
+func (e *GuildRoleDelete) EventType() string {
+	return "GUILD_ROLE_DELETE"
 }
 
 // GuildScheduledEventCreate - inner payload (d) is a GuildScheduledEvent object
@@ -393,11 +445,17 @@ type GuildScheduledEventUserAdd struct {
 	User_id                  *string `json:"user_id,omitempty"`
 	Guild_id                 *string `json:"guild_id,omitempty"`
 }
+func (e *GuildScheduledEventUserAdd) EventType() string {
+	return "GUILD_SCHEDULED_EVENT_USER_ADD"
+}
 
 type GuildScheduledEventUserRemove struct {
 	Guild_scheduled_event_id *string `json:"guild_scheduled_event_id,omitempty"`
 	User_id                  *string `json:"user_id,omitempty"`
 	Guild_id                 *string `json:"guild_id,omitempty"`
+}
+func (e *GuildScheduledEventUserRemove) EventType() string {
+	return "GUILD_SCHEDULED_EVENT_USER_REMOVE"
 }
 
 // GuildSoundboardSoundCreate - inner payload (d) is a SoundboardSound object
@@ -407,16 +465,25 @@ type GuildSoundboardSoundDelete struct {
 	Sound_id *string `json:"sound_id,omitempty"`
 	Guild_id *string `json:"guild_id,omitempty"`
 }
+func (e *GuildSoundboardSoundDelete) EventType() string {
+	return "GUILD_SOUNDBOARD_SOUND_DELETE"
+}
 
 type GuildSoundboardSoundUpdate struct {
 	Soundboard_sounds *data.Soundboard `json:"soundboard_sounds,omitempty"`
 	Guild_id          *string          `json:"guild_id,omitempty"`
+}
+func (e *GuildSoundboardSoundUpdate) EventType() string {
+	return "GUILD_SOUNDBOARD_SOUND_UPDATE"
 }
 
 // SoundboardSounds - Sent in response to a request for the list of soundboard sounds in a guild
 type SoundboardSounds struct {
 	Guild_id          *string            `json:"guild_id,omitempty"`
 	Soundboard_sounds *[]data.Soundboard `json:"soundboard_sounds,omitempty"`
+}
+func (e *SoundboardSounds) EventType() string {
+	return "SOUNDBOARD_SOUNDS"
 }
 
 // IntegrationCreate - inner payload (d) is an Integration object with user omitted
@@ -430,6 +497,9 @@ type IntegrationDelete struct {
 	Id             *string `json:"id,omitempty"`
 	Guild_id       *string `json:"guild_id,omitempty"`
 	Application_id *string `json:"application_id,omitempty"`
+}
+func (e *IntegrationDelete) EventType() string {
+	return "INTEGRATION_DELETE"
 }
 
 //-------------------------------------------------------
@@ -453,11 +523,17 @@ type InviteCreate struct {
 	Expires_at         *string           `json:"expires_at,omitempty"`
 	Role_ids           *[]string         `json:"role_ids,omitempty"`
 }
+func (e *InviteCreate) EventType() string {
+	return "INVITE_CREATE"
+}
 
 type InviteDelete struct {
 	Channel_id *string `json:"channel_id,omitempty"`
 	Code       *string `json:"code,omitempty"`
 	Guild_id   *string `json:"guild_id,omitempty"`
+}
+func (e *InviteDelete) EventType() string {
+	return "INVITE_DELETE"
 }
 
 //-------------------------------------------------------
@@ -472,7 +548,14 @@ type MessageCreate struct {
 	Channel_type *int              `json:"channel_type,omitempty"`
 }
 
+func (e *MessageCreate) EventType() string {
+	return "MESSAGE_CREATE"
+}
+
 // MessageUpdate - Inner payload is the same as MessageCreate
+func (e *MessageUpdate) EventType() string {
+	return "MESSAGE_UPDATE"
+}
 
 // MessageDelete - Sent when a message is deleted
 type MessageDelete struct {
@@ -480,11 +563,17 @@ type MessageDelete struct {
 	Channel_id *string `json:"channel_id,omitempty"`
 	Guild_id   *string `json:"guild_id,omitempty"`
 }
+func (e *MessageDelete) EventType() string {
+	return "MESSAGE_DELETE"
+}
 
 type MessageDeleteBulk struct {
 	Ids        *[]string `json:"ids,omitempty"`
 	Channel_id *string   `json:"channel_id,omitempty"`
 	Guild_id   *string   `json:"guild_id,omitempty"`
+}
+func (e *MessageDeleteBulk) EventType() string {
+	return "MESSAGE_DELETE_BULK"
 }
 
 // MessageReactionAdd - Sent when a reaction is added to a message
@@ -500,6 +589,9 @@ type MessageReactionAdd struct {
 	Burst_colors      *[]string         `json:"burst_colors,omitempty"`
 	Type              *int              `json:"type,omitempty"`
 }
+func (e *MessageReactionAdd) EventType() string {
+	return "MESSAGE_REACTION_ADD"
+}
 
 type MessageReactionRemove struct {
 	User_id    *string     `json:"user_id,omitempty"`
@@ -510,11 +602,17 @@ type MessageReactionRemove struct {
 	Burst      *bool       `json:"burst,omitempty"`
 	Type       *int        `json:"type,omitempty"`
 }
+func (e *MessageReactionRemove) EventType() string {
+	return "MESSAGE_REACTION_REMOVE"
+}
 
 type MessageReactionRemoveAll struct {
 	Channel_id *string `json:"channel_id,omitempty"`
 	Message_id *string `json:"message_id,omitempty"`
 	Guild_id   *string `json:"guild_id,omitempty"`
+}
+func (e *MessageReactionRemoveAll) EventType() string {
+	return "MESSAGE_REACTION_REMOVE_ALL"
 }
 
 type MessageReactionRemoveEmoji struct {
@@ -522,6 +620,9 @@ type MessageReactionRemoveEmoji struct {
 	Message_id *string     `json:"message_id,omitempty"`
 	Guild_id   *string     `json:"guild_id,omitempty"`
 	Emoji      *data.Emoji `json:"emoji,omitempty"`
+}
+func (e *MessageReactionRemoveEmoji) EventType() string {
+	return "MESSAGE_REACTION_REMOVE_EMOJI"
 }
 
 //------------------------------------------------------------
@@ -537,6 +638,10 @@ type Presence struct {
 	Client_status *ClientStatus `json:"client_status,omitempty"`
 }
 
+func (e *Presence) EventType() string {
+	return "PRESENCE"
+}
+
 type PresenceUpdate struct {
 	User          *data.User    `json:"user,omitempty"`
 	Guild_id      *string       `json:"guild_id,omitempty"`
@@ -545,11 +650,19 @@ type PresenceUpdate struct {
 	Client_status *ClientStatus `json:"client_status,omitempty"`
 }
 
+func (e *PresenceUpdate) EventType() string {
+	return "PRESENCE_UPDATE"
+}
+
 type ClientStatus struct {
 	Desktop *string `json:"desktop,omitempty"`
 	Mobile  *string `json:"mobile,omitempty"`
 	Web     *string `json:"web,omitempty"`
 	Vr      *string `json:"vr,omitempty"`
+}
+
+func (e *ClientStatus) EventType() string {
+	return "CLIENT_STATUS"
 }
 
 type ActivityTimestamp struct {
@@ -577,14 +690,26 @@ type Activity struct {
 	Buttons             *[]ActivityButton  `json:"buttons,omitempty"`
 }
 
+func (e *Activity) EventType() string {
+	return "ACTIVITY"
+}
+
 type ActivityButton struct {
 	Label *string `json:"label,omitempty"`
 	Url   *string `json:"url,omitempty"`
 }
 
+func (e *ActivityButton) EventType() string {
+	return "ACTIVITY_BUTTON"
+}
+
 type ActivityParty struct {
 	Id   *string `json:"id,omitempty"`
 	Size *[]int  `json:"size,omitempty"`
+}
+
+func (e *ActivityParty) EventType() string {
+	return "ACTIVITY_PARTY"
 }
 
 type ActivitySecrets struct {
@@ -642,6 +767,10 @@ type VoiceServerUpdate struct {
 type WebhookUpdate struct {
 	Guild_id   *string `json:"guild_id,omitempty"`
 	Channel_id *string `json:"channel_id,omitempty"`
+}
+
+func (e *WebhookUpdate) EventType() string {
+	return "WEBHOOK_UPDATE"
 }
 
 //------------------------------------------------------------
