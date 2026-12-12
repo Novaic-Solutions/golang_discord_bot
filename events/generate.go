@@ -150,7 +150,8 @@ var eventFactories = map[string]EventFactory{
 	"STAGE_INSTANCE_CREATE": decodeTyped[StageInstanceCreate],
 	"STAGE_INSTANCE_UPDATE": decodeTyped[StageInstanceUpdate],
 	"STAGE_INSTANCE_DELETE": decodeTyped[StageInstanceDelete],
-	"RATE_LIMITED": decodeTyped[RateLimited],	
+	"RATE_LIMITED": decodeTyped[RateLimited],
+	"TYPING_START": decodeTyped[TypingStart],
 }
 
 func GenerateReceivedEvent(rawJSON []byte) (any, error) {
