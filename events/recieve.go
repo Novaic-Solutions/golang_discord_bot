@@ -779,12 +779,19 @@ type ActivityAsset struct {
 	Invite_cover_image *string `json:"invite_cover_image,omitempty"`
 }
 
+//------------------------------------------------------------
+//                      Typing Start
+//------------------------------------------------------------
 type TypingStart struct {
-	Channel_id *string           `json:"channel_id,omitempty"`
+	Channel_id string            `json:"channel_id"`
 	Guild_id   *string           `json:"guild_id,omitempty"`
-	User_id    *string           `json:"user_id,omitempty"`
-	Timestamp  *string           `json:"timestamp,omitempty"`
+	User_id    string            `json:"user_id"`
+	Timestamp  int               `json:"timestamp"`
 	Member     *data.GuildMember `json:"member,omitempty"`
+}
+
+func (e *TypingStart) EventType() string {
+	return "TYPING_START"
 }
 
 //------------------------------------------------------------
