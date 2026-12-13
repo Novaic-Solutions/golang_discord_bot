@@ -25,8 +25,6 @@ func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-cha
 		case event := <-handlerChan:
 			// Process incoming events here
 			sesh.SendLogEvent("INFO", fmt.Sprintf("EventHandler: Received event: %+v", event))
-
-		default:
 		}
 	}
 }
