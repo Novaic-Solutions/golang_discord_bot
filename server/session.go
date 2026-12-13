@@ -318,7 +318,7 @@ func (sesh *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interfac
 		case <-ticker.C:
 			// continue loop and send heartbeat
 		case <-listening:
-			fmt.Println("Heartbeat: Listening channel closed")
+			sesh.SendLogEvent("INFO", "Heartbeat: Listening channel closed")
 			return
 		}
 	}

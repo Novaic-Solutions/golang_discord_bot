@@ -19,7 +19,7 @@ func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-cha
 			return
 
 		case <-listening:
-			fmt.Println("Handler: Listening Channel Closed")
+			sesh.SendLogEvent("INFO", "Handler: Listening Channel Closed")
 			return
 
 		case event := <-handlerChan:

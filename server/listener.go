@@ -33,7 +33,11 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 	sesh.SendLogEvent("info", "Listen() called")
 
 	for {
+		sesh.SendLogEvent("INFO", "Listen: Reading message from websocket")
+
 		_, message, err := wsConn.ReadMessage()
+
+		sesh.SendLogEvent("INFO", "Listen: Message read from websocket")
 
 		if err != nil {
 
@@ -64,7 +68,7 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 		select {
 
 		case <-listening:
-			fmt.Println("Listen: Listening channel closed")
+			sesh.SendLogEvent("INFO", "Listen: Listening channel closed")
 			return
 
 		case <-sesh.SeshContext.Done():
