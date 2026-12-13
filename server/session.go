@@ -256,7 +256,7 @@ func(sesh *Session) OpenWS() error {
 	})
 
 	sesh.WGroup.Go(func() {
-		sesh.sender(sesh.Conn, sesh.ListenerChannel, sesh.SendChannel)
+		sesh.sender(sesh.ListenerChannel, sesh.SendChannel)
 	})
 
 	sesh.WGroup.Go(func() {
