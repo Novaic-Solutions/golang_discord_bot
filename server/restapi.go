@@ -41,3 +41,21 @@ func newRestError(req *http.Request, resp *http.Response, body []byte) *RESTErro
 func (r RESTError) Error() string {
 	return "HTTP " + r.Response.Status + ", " + string(r.ResponseBody)
 }
+
+// RequestConfig is an HTTP request configuration.
+type RequestConfig struct {
+	Request			*http.Request
+	RateLimitRetry 	bool
+	MaxRestRetries	int
+	RestClient		*http.Client
+}
+
+// newRequestConfig returns a new HTTP request configuration based on parameters in Session.
+func newRequestConfig(s *Session, req *http.Request) *RequestConfig {
+	return &RequestConfig{
+		RateLimitRetry: s.RateLimitRetry,
+		MaxRestRetries:	s.MaxRestRetries,
+		RestClient:	    s.RestClient,
+		Request:		req,
+	}
+}

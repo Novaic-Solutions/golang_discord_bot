@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"sync/atomic"
+	"net/http"
 
 	"errors"
 	"github.com/gorilla/websocket"
@@ -37,10 +38,15 @@ type Session struct {
 	Dialer *websocket.Dialer
 	Conn   *websocket.Conn
 
+	RestClient *http.Client
+	UserAgent string
+	//RateLimiter *RateLimiter
+	RateLimitRetry bool
+	MaxRestRetries int
+
 	LoggerChannel chan LoggerEvent
 	HandlerChannel chan events.GatewayEvent
 	SendChannel chan SendEvent
-	//SessionChannel chan interface{}
 	ListenerChannel chan interface{}
 
 	Sequence int64
