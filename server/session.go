@@ -265,9 +265,9 @@ func(sesh *Session) OpenWS() error {
 		sesh.sender(sesh.ListenerChannel, sesh.SendChannel)
 	})
 
-	// sesh.WGroup.Go(func() {
-	// 	sesh.eventHandler(sesh.ListenerChannel, sesh.HandlerChannel, sesh.SendChannel)
-	// })
+	sesh.WGroup.Go(func() {
+		sesh.eventHandler(sesh.ListenerChannel, sesh.HandlerChannel, sesh.SendChannel)
+	})
 
 	sesh.SendLogEvent("info", "OpenWS: session setup complete")
 	return nil
