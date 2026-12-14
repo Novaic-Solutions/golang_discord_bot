@@ -2,7 +2,7 @@ package server
 
 import (
 	"fmt"
-	"github.com/gorilla/websocket"
+	//"github.com/gorilla/websocket"
 )
 
 type SendEvent struct {
@@ -12,7 +12,10 @@ type SendEvent struct {
 
 func (sesh *Session) sender(listening <-chan interface{}, sendChan <-chan SendEvent) {
 	sesh.SendLogEvent("info", "Sender: Starting")
-
+	if listening == nil {
+		return
+	}
+	
 	for {
 		select {
 		
@@ -20,9 +23,10 @@ func (sesh *Session) sender(listening <-chan interface{}, sendChan <-chan SendEv
 			return
 
 		case sendEvent := <-sendChan:
+			sesh.SendLogEvent("info", fmt.Sprintf("Sender: Sending event of type %s", sendEvent.Type))
 			
 		case <-listening:
-			sesh.SendLogEvent("info", "Sender: Listening channel closed")
+			fmt.Println("Sender: Listening channel closed")
 			return
 		}
 	}
