@@ -38,16 +38,16 @@ type Session struct {
 	Dialer *websocket.Dialer
 	Conn   *websocket.Conn
 
-	RestClient *http.Client
-	UserAgent string
-	//RateLimiter *RateLimiter
+	LoggerChannel chan LoggerEvent
+	///HandlerChannel chan HandlerEvent
+	SendChannel chan SendEvent
+	//SessionChannel chan interface{}
+	ListenerChannel chan interface{}
+
 	RateLimitRetry bool
 	MaxRestRetries int
-
-	LoggerChannel chan LoggerEvent
-	HandlerChannel chan events.GatewayEvent
-	SendChannel chan SendEvent
-	ListenerChannel chan interface{}
+	UserAgent string
+	RestClient *http.Client
 
 	Sequence int64
 	ResumeGatewayUrl string
@@ -265,11 +265,7 @@ func(sesh *Session) OpenWS() error {
 		sesh.sender(sesh.ListenerChannel, sesh.SendChannel)
 	})
 
-	sesh.WGroup.Go(func() {
-		sesh.eventHandler(sesh.ListenerChannel, sesh.HandlerChannel, sesh.SendChannel)
-	})
-
-	sesh.SendLogEvent("info", "OpenWS: session setup complete")
+	sesh.SendLogEvent("info", "OpenWS: exiting")
 	return nil
 }
 
@@ -432,11 +428,11 @@ func (sesh *Session) CloseChannels() {
 		sesh.ListenerChannel = nil
 	}
 
-	if sesh.HandlerChannel != nil {
-		sesh.SendLogEvent("info", "CloseChannels: closing handler channel")
-		close(sesh.HandlerChannel)
-		sesh.HandlerChannel = nil
-	}
+	// if sesh.HandlerChannel != nil {
+	// 	sesh.SendLogEvent("info", "CloseChannels: closing handler channel")
+	// 	close(sesh.HandlerChannel)
+	// 	sesh.HandlerChannel = nil
+	// }
 
 	if sesh.SendChannel != nil {
 		sesh.SendLogEvent("info", "CloseChannels: closing send channel")
@@ -484,5 +480,8 @@ func (sesh *Session) identify() error {
 	err := sesh.Conn.WriteJSON(payload)
 	sesh.socketMutex.Unlock()
 
+	if err != nil {
+		sesh.SendLogEvent("error", fmt.Sprintf("Identify: error sending identify payload, %s", err))
+	}
 	return err
 }
