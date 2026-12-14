@@ -1,11 +1,51 @@
 package server
 
 import (
-	//"fmt"
-	//"bytes"
-	// "net/http"
+	"fmt"
+	"bytes"
+	"net/http"
+	"io"
 	// "encoding/json"
 )
+
+type RequestObj struct {
+	Method string
+	URL    string
+	Body   []byte
+	ContentType string
+}
+
+func (sesh *Session) SendRequest(method, urlStr, contentType string, body []byte) (response []byte, err error) {
+	newReq, err := http.NewRequest(method, urlStr, bytes.NewBuffer(body))
+	if err != nil {
+		return
+	}
+
+	newReq.Header.Set("authorization", sesh.Token)
+	newReq.Header.Set("Content-Type", contentType)
+	newReq.Header.Set("User-Agent", sesh.UserAgent)
+	
+	resp, err := http.DefaultClient.Do(newReq)
+	if err != nil {
+		return
+	}
+
+	defer func() {
+		err2 := resp.Body.Close()
+		if err2 != nil {
+			sesh.SendLogEvent("info", "RestAPI.SendRequest: error closing resp body")
+		}
+	}()
+
+	response, err = io.ReadAll(resp.Body)
+	if err != nil {
+		sesh.SendLogEvent("info", fmt.Sprintf("RestAPI.SendRequest: error reading resp body %v", err))
+		return
+	}
+
+
+	return
+}
 
 
 
