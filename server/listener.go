@@ -37,13 +37,6 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 
 	for {
 
-		if listening == nil || wsConn == nil {
-			fmt.Println("Listen: Websocket connection or listening channel is nil")
-			return
-		}
-
-		sesh.SendLogEvent("INFO", "Listen: Reading message from websocket")
-
 		_, message, err := wsConn.ReadMessage()
 
 		sesh.SendLogEvent("INFO", "Listen: Message read from websocket")

@@ -2,7 +2,7 @@ package server
 
 import (
 	//"fmt"
-	"bytes"
+	//"bytes"
 	"net/http"
 	"encoding/json"
 )
@@ -69,7 +69,7 @@ type RequestOption func(cfg *RequestConfig)
 func WithClient(client *http.Client) RequestOption {
 	return func(cfg *RequestConfig) {
 		if client != nil {
-			cfg.Client = client
+			cfg.RestClient = client
 		}
 	}
 }
@@ -77,7 +77,7 @@ func WithClient(client *http.Client) RequestOption {
 // WithRetryOnRatelimit controls whether session will retry the request on rate limit.
 func WithRetryOnRatelimit(retry bool) RequestOption {
 	return func(cfg *RequestConfig) {
-		cfg.ShouldRetryOnRateLimit = retry
+		cfg.RateLimitRetry = retry
 	}
 }
 
@@ -100,146 +100,146 @@ func WithAuditLogReason(reason string) RequestOption {
 	return WithHeader("X-Audit-Log-Reason", reason)
 }
 
-// WithLocale changes accepted locale of the request.
-func WithLocale(locale Locale) RequestOption {
-	return WithHeader("X-Discord-Locale", string(locale))
-}
+// // WithLocale changes accepted locale of the request.
+// func WithLocale(locale Locale) RequestOption {
+// 	return WithHeader("X-Discord-Locale", string(locale))
+// }
 
-// WithContext changes context of the request.
-func WithContext(ctx context.Context) RequestOption {
-	return func(cfg *RequestConfig) {
-		cfg.Request = cfg.Request.WithContext(ctx)
-	}
-}
+// // WithContext changes context of the request.
+// func WithContext(ctx context.Context) RequestOption {
+// 	return func(cfg *RequestConfig) {
+// 		cfg.Request = cfg.Request.WithContext(ctx)
+// 	}
+// }
 
-// RequestWithLockedBucket makes a request using a bucket that's already been locked
-func (s *Session) RequestWithLockedBucket(method, urlStr, contentType string, b []byte, bucket *Bucket, sequence int, options ...RequestOption) (response []byte, err error) {
-	if s.Debug {
-		log.Printf("API REQUEST %8s :: %s\n", method, urlStr)
-		log.Printf("API REQUEST  PAYLOAD :: [%s]\n", string(b))
-	}
+// // RequestWithLockedBucket makes a request using a bucket that's already been locked
+// func (s *Session) RequestWithLockedBucket(method, urlStr, contentType string, b []byte, bucket *Bucket, sequence int, options ...RequestOption) (response []byte, err error) {
+// 	if s.Debug {
+// 		log.Printf("API REQUEST %8s :: %s\n", method, urlStr)
+// 		log.Printf("API REQUEST  PAYLOAD :: [%s]\n", string(b))
+// 	}
 
-	req, err := http.NewRequest(method, urlStr, bytes.NewBuffer(b))
-	if err != nil {
-		bucket.Release(nil)
-		return
-	}
+// 	req, err := http.NewRequest(method, urlStr, bytes.NewBuffer(b))
+// 	if err != nil {
+// 		bucket.Release(nil)
+// 		return
+// 	}
 
-	// Not used on initial login..
-	// TODO: Verify if a login, otherwise complain about no-token
-	if s.Token != "" {
-		req.Header.Set("authorization", s.Token)
-	}
+// 	// Not used on initial login..
+// 	// TODO: Verify if a login, otherwise complain about no-token
+// 	if s.Token != "" {
+// 		req.Header.Set("authorization", s.Token)
+// 	}
 
-	// Discord's API returns a 400 Bad Request is Content-Type is set, but the
-	// request body is empty.
-	if b != nil {
-		req.Header.Set("Content-Type", contentType)
-	}
+// 	// Discord's API returns a 400 Bad Request is Content-Type is set, but the
+// 	// request body is empty.
+// 	if b != nil {
+// 		req.Header.Set("Content-Type", contentType)
+// 	}
 
-	// TODO: Make a configurable static variable.
-	req.Header.Set("User-Agent", s.UserAgent)
+// 	// TODO: Make a configurable static variable.
+// 	req.Header.Set("User-Agent", s.UserAgent)
 
-	cfg := newRequestConfig(s, req)
-	for _, opt := range options {
-		opt(cfg)
-	}
-	req = cfg.Request
+// 	cfg := newRequestConfig(s, req)
+// 	for _, opt := range options {
+// 		opt(cfg)
+// 	}
+// 	req = cfg.Request
 
-	if s.Debug {
-		for k, v := range req.Header {
-			log.Printf("API REQUEST   HEADER :: [%s] = %+v\n", k, v)
-		}
-	}
+// 	if s.Debug {
+// 		for k, v := range req.Header {
+// 			log.Printf("API REQUEST   HEADER :: [%s] = %+v\n", k, v)
+// 		}
+// 	}
 
-	resp, err := cfg.Client.Do(req)
-	if err != nil {
-		bucket.Release(nil)
-		return
-	}
-	defer func() {
-		err2 := resp.Body.Close()
-		if s.Debug && err2 != nil {
-			log.Println("error closing resp body")
-		}
-	}()
+// 	resp, err := cfg.Client.Do(req)
+// 	if err != nil {
+// 		bucket.Release(nil)
+// 		return
+// 	}
+// 	defer func() {
+// 		err2 := resp.Body.Close()
+// 		if s.Debug && err2 != nil {
+// 			log.Println("error closing resp body")
+// 		}
+// 	}()
 
-	err = bucket.Release(resp.Header)
-	if err != nil {
-		return
-	}
+// 	err = bucket.Release(resp.Header)
+// 	if err != nil {
+// 		return
+// 	}
 
-	response, err = ioutil.ReadAll(resp.Body)
-	if err != nil {
-		return
-	}
+// 	response, err = ioutil.ReadAll(resp.Body)
+// 	if err != nil {
+// 		return
+// 	}
 
-	if s.Debug {
+// 	if s.Debug {
 
-		log.Printf("API RESPONSE  STATUS :: %s\n", resp.Status)
-		for k, v := range resp.Header {
-			log.Printf("API RESPONSE  HEADER :: [%s] = %+v\n", k, v)
-		}
-		log.Printf("API RESPONSE    BODY :: [%s]\n\n\n", response)
-	}
+// 		log.Printf("API RESPONSE  STATUS :: %s\n", resp.Status)
+// 		for k, v := range resp.Header {
+// 			log.Printf("API RESPONSE  HEADER :: [%s] = %+v\n", k, v)
+// 		}
+// 		log.Printf("API RESPONSE    BODY :: [%s]\n\n\n", response)
+// 	}
 
-	switch resp.StatusCode {
-	case http.StatusOK:
-	case http.StatusCreated:
-	case http.StatusNoContent:
-	case http.StatusInternalServerError:
-		fallthrough
-	case http.StatusServiceUnavailable:
-		fallthrough
-	case http.StatusGatewayTimeout:
-		fallthrough
-	case http.StatusBadGateway:
-		// Retry sending request if possible
-		if sequence < cfg.MaxRestRetries {
+// 	switch resp.StatusCode {
+// 	case http.StatusOK:
+// 	case http.StatusCreated:
+// 	case http.StatusNoContent:
+// 	case http.StatusInternalServerError:
+// 		fallthrough
+// 	case http.StatusServiceUnavailable:
+// 		fallthrough
+// 	case http.StatusGatewayTimeout:
+// 		fallthrough
+// 	case http.StatusBadGateway:
+// 		// Retry sending request if possible
+// 		if sequence < cfg.MaxRestRetries {
 
-			s.log(LogInformational, "%s Failed (%s), Retrying...", urlStr, resp.Status)
-			response, err = s.RequestWithLockedBucket(method, urlStr, contentType, b, s.Ratelimiter.LockBucketObject(bucket), sequence+1, options...)
-		} else {
-			err = fmt.Errorf("Exceeded Max retries HTTP %s, %s", resp.Status, response)
-		}
-	case http.StatusTooManyRequests:
-		rl := TooManyRequests{}
-		err = Unmarshal(response, &rl)
-		if err != nil {
-			s.log(LogError, "rate limit unmarshal error, %s", err)
-			return
-		}
+// 			s.log(LogInformational, "%s Failed (%s), Retrying...", urlStr, resp.Status)
+// 			response, err = s.RequestWithLockedBucket(method, urlStr, contentType, b, s.Ratelimiter.LockBucketObject(bucket), sequence+1, options...)
+// 		} else {
+// 			err = fmt.Errorf("Exceeded Max retries HTTP %s, %s", resp.Status, response)
+// 		}
+// 	case http.StatusTooManyRequests:
+// 		rl := TooManyRequests{}
+// 		err = Unmarshal(response, &rl)
+// 		if err != nil {
+// 			s.log(LogError, "rate limit unmarshal error, %s", err)
+// 			return
+// 		}
 
-		if cfg.ShouldRetryOnRateLimit {
-			s.log(LogInformational, "Rate Limiting %s, retry in %v", urlStr, rl.RetryAfter)
-			s.handleEvent(rateLimitEventType, &RateLimit{TooManyRequests: &rl, URL: urlStr})
+// 		if cfg.ShouldRetryOnRateLimit {
+// 			s.log(LogInformational, "Rate Limiting %s, retry in %v", urlStr, rl.RetryAfter)
+// 			s.handleEvent(rateLimitEventType, &RateLimit{TooManyRequests: &rl, URL: urlStr})
 
-			time.Sleep(rl.RetryAfter)
-			// we can make the above smarter
-			// this method can cause longer delays than required
+// 			time.Sleep(rl.RetryAfter)
+// 			// we can make the above smarter
+// 			// this method can cause longer delays than required
 
-			response, err = s.RequestWithLockedBucket(method, urlStr, contentType, b, s.Ratelimiter.LockBucketObject(bucket), sequence, options...)
-		} else {
-			err = &RateLimitError{&RateLimit{TooManyRequests: &rl, URL: urlStr}}
-		}
-	case http.StatusUnauthorized:
-		if strings.Index(s.Token, "Bot ") != 0 {
-			s.log(LogInformational, ErrUnauthorized.Error())
-			err = ErrUnauthorized
-		}
-		fallthrough
-	default: // Error condition
-		err = newRestError(req, resp, response)
-	}
+// 			response, err = s.RequestWithLockedBucket(method, urlStr, contentType, b, s.Ratelimiter.LockBucketObject(bucket), sequence, options...)
+// 		} else {
+// 			err = &RateLimitError{&RateLimit{TooManyRequests: &rl, URL: urlStr}}
+// 		}
+// 	case http.StatusUnauthorized:
+// 		if strings.Index(s.Token, "Bot ") != 0 {
+// 			s.log(LogInformational, ErrUnauthorized.Error())
+// 			err = ErrUnauthorized
+// 		}
+// 		fallthrough
+// 	default: // Error condition
+// 		err = newRestError(req, resp, response)
+// 	}
 
-	return
-}
+// 	return
+// }
 
-func unmarshal(data []byte, v interface{}) error {
-	err := Unmarshal(data, v)
-	if err != nil {
-		return fmt.Errorf("%w: %s", ErrJSONUnmarshal, err)
-	}
+// func unmarshal(data []byte, v interface{}) error {
+// 	err := Unmarshal(data, v)
+// 	if err != nil {
+// 		return fmt.Errorf("%w: %s", ErrJSONUnmarshal, err)
+// 	}
 
-	return nil
-}
+// 	return nil
+// }
