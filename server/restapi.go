@@ -3,102 +3,104 @@ package server
 import (
 	//"fmt"
 	//"bytes"
-	"net/http"
-	"encoding/json"
+	// "net/http"
+	// "encoding/json"
 )
 
-type APIErrorMessage struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
-}
 
-type RESTError struct {
-	Request      *http.Request
-	Response     *http.Response
-	ResponseBody []byte
 
-	Message *APIErrorMessage // Message may be nil.
-}
+// type APIErrorMessage struct {
+// 	Code    int    `json:"code"`
+// 	Message string `json:"message"`
+// }
 
-// newRestError returns a new REST API error.
-func newRestError(req *http.Request, resp *http.Response, body []byte) *RESTError {
-	restErr := &RESTError{
-		Request:      req,
-		Response:     resp,
-		ResponseBody: body,
-	}
+// type RESTError struct {
+// 	Request      *http.Request
+// 	Response     *http.Response
+// 	ResponseBody []byte
 
-	// Attempt to decode the error and assume no message was provided if it fails
-	var msg *APIErrorMessage
-	err := json.Unmarshal(body, &msg)
-	if err == nil {
-		restErr.Message = msg
-	}
+// 	Message *APIErrorMessage // Message may be nil.
+// }
 
-	return restErr
-}
+// // newRestError returns a new REST API error.
+// func newRestError(req *http.Request, resp *http.Response, body []byte) *RESTError {
+// 	restErr := &RESTError{
+// 		Request:      req,
+// 		Response:     resp,
+// 		ResponseBody: body,
+// 	}
 
-// Error returns a Rest API Error with its status code and body.
-func (r RESTError) Error() string {
-	return "HTTP " + r.Response.Status + ", " + string(r.ResponseBody)
-}
+// 	// Attempt to decode the error and assume no message was provided if it fails
+// 	var msg *APIErrorMessage
+// 	err := json.Unmarshal(body, &msg)
+// 	if err == nil {
+// 		restErr.Message = msg
+// 	}
 
-// RequestConfig is an HTTP request configuration.
-type RequestConfig struct {
-	Request			*http.Request
-	RateLimitRetry 	bool
-	MaxRestRetries	int
-	RestClient		*http.Client
-}
+// 	return restErr
+// }
 
-// newRequestConfig returns a new HTTP request configuration based on parameters in Session.
-func newRequestConfig(s *Session, req *http.Request) *RequestConfig {
-	return &RequestConfig{
-		RateLimitRetry: s.RateLimitRetry,
-		MaxRestRetries:	s.MaxRestRetries,
-		RestClient:	    s.RestClient,
-		Request:		req,
-	}
-}
+// // Error returns a Rest API Error with its status code and body.
+// func (r RESTError) Error() string {
+// 	return "HTTP " + r.Response.Status + ", " + string(r.ResponseBody)
+// }
 
-// RequestOption is a function which mutates request configuration.
-// It can be supplied as an argument to any REST method.
-type RequestOption func(cfg *RequestConfig)
+// // RequestConfig is an HTTP request configuration.
+// type RequestConfig struct {
+// 	Request			*http.Request
+// 	RateLimitRetry 	bool
+// 	MaxRestRetries	int
+// 	RestClient		*http.Client
+// }
 
-// WithClient changes the HTTP client used for the request.
-func WithClient(client *http.Client) RequestOption {
-	return func(cfg *RequestConfig) {
-		if client != nil {
-			cfg.RestClient = client
-		}
-	}
-}
+// // newRequestConfig returns a new HTTP request configuration based on parameters in Session.
+// func newRequestConfig(s *Session, req *http.Request) *RequestConfig {
+// 	return &RequestConfig{
+// 		RateLimitRetry: s.RateLimitRetry,
+// 		MaxRestRetries:	s.MaxRestRetries,
+// 		RestClient:	    s.RestClient,
+// 		Request:		req,
+// 	}
+// }
 
-// WithRetryOnRatelimit controls whether session will retry the request on rate limit.
-func WithRetryOnRatelimit(retry bool) RequestOption {
-	return func(cfg *RequestConfig) {
-		cfg.RateLimitRetry = retry
-	}
-}
+// // RequestOption is a function which mutates request configuration.
+// // It can be supplied as an argument to any REST method.
+// type RequestOption func(cfg *RequestConfig)
 
-// WithRestRetries changes maximum amount of retries if request fails.
-func WithRestRetries(max int) RequestOption {
-	return func(cfg *RequestConfig) {
-		cfg.MaxRestRetries = max
-	}
-}
+// // WithClient changes the HTTP client used for the request.
+// func WithClient(client *http.Client) RequestOption {
+// 	return func(cfg *RequestConfig) {
+// 		if client != nil {
+// 			cfg.RestClient = client
+// 		}
+// 	}
+// }
 
-// WithHeader sets a header in the request.
-func WithHeader(key, value string) RequestOption {
-	return func(cfg *RequestConfig) {
-		cfg.Request.Header.Set(key, value)
-	}
-}
+// // WithRetryOnRatelimit controls whether session will retry the request on rate limit.
+// func WithRetryOnRatelimit(retry bool) RequestOption {
+// 	return func(cfg *RequestConfig) {
+// 		cfg.RateLimitRetry = retry
+// 	}
+// }
 
-// WithAuditLogReason changes audit log reason associated with the request.
-func WithAuditLogReason(reason string) RequestOption {
-	return WithHeader("X-Audit-Log-Reason", reason)
-}
+// // WithRestRetries changes maximum amount of retries if request fails.
+// func WithRestRetries(max int) RequestOption {
+// 	return func(cfg *RequestConfig) {
+// 		cfg.MaxRestRetries = max
+// 	}
+// }
+
+// // WithHeader sets a header in the request.
+// func WithHeader(key, value string) RequestOption {
+// 	return func(cfg *RequestConfig) {
+// 		cfg.Request.Header.Set(key, value)
+// 	}
+// }
+
+// // WithAuditLogReason changes audit log reason associated with the request.
+// func WithAuditLogReason(reason string) RequestOption {
+// 	return WithHeader("X-Audit-Log-Reason", reason)
+// }
 
 // // WithLocale changes accepted locale of the request.
 // func WithLocale(locale Locale) RequestOption {

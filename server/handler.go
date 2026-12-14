@@ -16,7 +16,7 @@ func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-cha
 
 	for {
 		
-		fmt.Println("EventHandler: Looped")
+		sesh.SendLogEvent("info", "EventHandler: Looped")
 		
 		select {
 		
@@ -24,12 +24,12 @@ func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-cha
 			return
 
 		case <-listening:
-			fmt.Println("Handler: Listening Channel Closed")
+			sesh.SendLogEvent("info","Handler: Listening Channel Closed")
 			return
 
 		case event := <-handlerChan:
 			// Process incoming events here
-			sesh.SendLogEvent("INFO", fmt.Sprintf("EventHandler: Received event: %+v", event))
+			sesh.SendLogEvent("info", fmt.Sprintf("EventHandler: Received event: %+v", event))
 		}
 	}
 }

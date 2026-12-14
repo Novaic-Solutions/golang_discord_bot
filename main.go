@@ -3,12 +3,15 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"time"
 	"os"
 	"os/signal"
 	"sync"
 	"syscall"
 	"github.com/Novaic-Solutions/golang_discord_module/server"
 	//"github.com/Novaic-Solutions/golang_discord_module/events"
+	"github.com/gorilla/websocket"
 )
 
 func main() {
@@ -26,6 +29,12 @@ func main() {
 		LoggerChannel: LoggerChan,
 		//HandlerChannel: HandlerChan,
 		SendChannel: SendChannel,
+		Dialer: websocket.DefaultDialer,
+		RestClient: &http.Client{Timeout: (20 * time.Second)},
+		RateLimitRetry: true,
+		MaxRestRetries: 3,
+		UserAgent: "DiscordBot (https://github.com/Novaic-Solutions/golang_discord_module, v0.1)",
+		LastHeartbeatAck: time.Now().UTC(),
 		WGroup: &wg,
 		SeshContext: ctx,
 	}

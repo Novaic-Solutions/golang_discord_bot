@@ -26,7 +26,7 @@ func (sesh *Session) sender(listening <-chan interface{}, sendChan <-chan SendEv
 			sesh.SendLogEvent("info", fmt.Sprintf("Sender: Sending event of type %s", sendEvent.Type))
 			
 		case <-listening:
-			fmt.Println("Sender: Listening channel closed")
+			sesh.SendLogEvent("info","Sender: Listening channel closed")
 			return
 		}
 	}
