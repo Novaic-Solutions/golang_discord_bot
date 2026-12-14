@@ -29,13 +29,19 @@ type ListenerEvent struct {
 // listening channel is closed, or an error occurs.
 //-----------------------------------------------------------------------------------------------------------------------------------------
 func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}) {
-	if listening == nil {
+	if listening == nil || wsConn == nil {
 		return
 	}
 
 	sesh.SendLogEvent("info", "Listen() called")
 
 	for {
+
+		if listening == nil || wsConn == nil {
+			fmt.Println("Listen: Websocket connection or listening channel is nil")
+			return
+		}
+
 		sesh.SendLogEvent("INFO", "Listen: Reading message from websocket")
 
 		_, message, err := wsConn.ReadMessage()
