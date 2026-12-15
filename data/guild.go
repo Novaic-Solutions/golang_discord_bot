@@ -91,7 +91,7 @@ type GuildMember struct {
 	Nick                         *string           `json:"nick,omitempty"`
 	Avatar                       *string           `json:"avatar,omitempty"`
 	Banner                       *string           `json:"banner,omitempty"`
-	Roles                        []Role            `json:"roles"`
+	Roles                        []string          `json:"roles"`
 	Joined_at                    string            `json:"joined_at"`
 	Premium_since                *string           `json:"premium_since,omitempty"`
 	Deaf                         bool              `json:"deaf"`
