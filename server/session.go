@@ -39,7 +39,7 @@ type Session struct {
 	Conn   *websocket.Conn
 
 	LoggerChannel chan LoggerEvent
-	///HandlerChannel chan HandlerEvent
+	HandlerChannel chan events.GatewayEvent
 	SendChannel chan SendEvent
 	//SessionChannel chan interface{}
 	ListenerChannel chan interface{}
@@ -262,8 +262,12 @@ func(sesh *Session) OpenWS() error {
 	})
 
 	sesh.WGroup.Go(func() {
-		sesh.sender(sesh.ListenerChannel, sesh.SendChannel)
+		sesh.eventHandler(sesh.ListenerChannel, sesh.HandlerChannel, sesh.SendChannel)
 	})
+
+	// sesh.WGroup.Go(func() {
+	// 	sesh.sender(sesh.ListenerChannel, sesh.SendChannel)
+	// })
 
 	sesh.SendLogEvent("info", "OpenWS: exiting")
 	return nil
@@ -428,11 +432,11 @@ func (sesh *Session) CloseChannels() {
 		sesh.ListenerChannel = nil
 	}
 
-	// if sesh.HandlerChannel != nil {
-	// 	sesh.SendLogEvent("info", "CloseChannels: closing handler channel")
-	// 	close(sesh.HandlerChannel)
-	// 	sesh.HandlerChannel = nil
-	// }
+	if sesh.HandlerChannel != nil {
+		sesh.SendLogEvent("info", "CloseChannels: closing handler channel")
+		close(sesh.HandlerChannel)
+		sesh.HandlerChannel = nil
+	}
 
 	if sesh.SendChannel != nil {
 		sesh.SendLogEvent("info", "CloseChannels: closing send channel")
