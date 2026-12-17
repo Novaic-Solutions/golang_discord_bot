@@ -101,7 +101,7 @@ func(sesh *Session) OnEvent(event []byte) (*GatewayPayload, error) {
 			sesh.SendLogEvent("error", fmt.Sprintf("OnEvent: Error generating received event: %v", err))
 			return newEvent, err
 		}
-		sesh.HandlerChannel <- ev.(events.GatewayEvent)
+		//sesh.HandlerChannel <- ev.(events.GatewayEvent)
 		return newEvent, nil
 
 	//------------------------------------------------------------------------------------
