@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 	"github.com/gorilla/websocket"
-	//"github.com/Novaic-Solutions/golang_discord_module/events"
+	"github.com/Novaic-Solutions/golang_discord_module/events"
 )
 
 // Minimal structures for Gateway communication
@@ -96,12 +96,14 @@ func(sesh *Session) OnEvent(event []byte) (*GatewayPayload, error) {
 	//------------------------------------------------------------------------------------
 	case 0:
 		sesh.SendLogEvent("info", fmt.Sprintf("OnEvent: Dispatch -- 0 -- event received: %s", string(event)))
-		// ev, err := events.GenerateReceivedEvent(event)
-		// if err != nil {
-		// 	sesh.SendLogEvent("error", fmt.Sprintf("OnEvent: Error generating received event: %v", err))
-		// 	return newEvent, err
-		// }
-		//sesh.HandlerChannel <- ev.(events.GatewayEvent)
+		if newEvent.T != "READY" {
+			ev, err := events.GenerateReceivedEvent(event)
+			if err != nil {
+				sesh.SendLogEvent("error", fmt.Sprintf("OnEvent: Error generating received event: %v", err))
+				return newEvent, err
+			}
+			sesh.HandlerChannel <- ev.(events.GatewayEvent)
+		}
 		return newEvent, nil
 
 	//------------------------------------------------------------------------------------

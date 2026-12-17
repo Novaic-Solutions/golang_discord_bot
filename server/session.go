@@ -432,11 +432,11 @@ func (sesh *Session) CloseChannels() {
 		sesh.ListenerChannel = nil
 	}
 
-	// if sesh.HandlerChannel != nil {
-	// 	sesh.SendLogEvent("info", "CloseChannels: closing handler channel")
-	// 	close(sesh.HandlerChannel)
-	// 	sesh.HandlerChannel = nil
-	// }
+	if sesh.HandlerChannel != nil {
+		sesh.SendLogEvent("info", "CloseChannels: closing handler channel")
+		close(sesh.HandlerChannel)
+		sesh.HandlerChannel = nil
+	}
 
 	if sesh.SendChannel != nil {
 		sesh.SendLogEvent("info", "CloseChannels: closing send channel")
