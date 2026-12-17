@@ -17,8 +17,6 @@ func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-cha
 
 	for {
 		
-		sesh.SendLogEvent("info", "EventHandler: Looped")
-		
 		select {
 		
 		case <-sesh.SeshContext.Done():
