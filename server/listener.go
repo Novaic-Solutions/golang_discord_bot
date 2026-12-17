@@ -96,11 +96,11 @@ func(sesh *Session) OnEvent(event []byte) (*GatewayPayload, error) {
 	//------------------------------------------------------------------------------------
 	case 0:
 		sesh.SendLogEvent("info", fmt.Sprintf("OnEvent: Dispatch -- 0 -- event received: %s", string(event)))
-		ev, err := events.GenerateReceivedEvent(event)
-		if err != nil {
-			sesh.SendLogEvent("error", fmt.Sprintf("OnEvent: Error generating received event: %v", err))
-			return newEvent, err
-		}
+		// ev, err := events.GenerateReceivedEvent(event)
+		// if err != nil {
+		// 	sesh.SendLogEvent("error", fmt.Sprintf("OnEvent: Error generating received event: %v", err))
+		// 	return newEvent, err
+		// }
 		//sesh.HandlerChannel <- ev.(events.GatewayEvent)
 		return newEvent, nil
 
