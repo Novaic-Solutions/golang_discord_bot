@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 	"github.com/gorilla/websocket"
-	"github.com/Novaic-Solutions/golang_discord_module/events"
+	//"github.com/Novaic-Solutions/golang_discord_module/events"
 )
 
 // Minimal structures for Gateway communication
