@@ -2,7 +2,7 @@ package server
 
 import (
 	"fmt"
-	"time"
+	//"time"
 	"github.com/Novaic-Solutions/golang_discord_module/events"
 )
 
@@ -26,11 +26,15 @@ func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-cha
 			sesh.SendLogEvent("info","Handler: Listening Channel Closed")
 			return
 
-		case event := <-handlerChan:
+		case event, ok := <-handlerChan:
 			// Process incoming events here
+			if !ok {
+				sesh.SendLogEvent("info", "Handler: Handler Channel Closed")
+				return
+			}
 			sesh.SendLogEvent("info", fmt.Sprintf("EventHandler: Received event: %+v", event))
-		default:
-			time.Sleep(100 * time.Millisecond) // Prevent busy looping
+		// default:
+		// 	time.Sleep(100 * time.Millisecond) // Prevent busy looping
 		}
 	}
 }
