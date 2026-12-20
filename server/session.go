@@ -40,7 +40,7 @@ type Session struct {
 
 	LoggerChannel chan LoggerEvent
 	HandlerChannel chan events.GatewayEvent
-	SendChannel chan SendEvent
+	//SendChannel chan SendEvent
 	//SessionChannel chan interface{}
 	ListenerChannel chan interface{}
 
@@ -262,7 +262,7 @@ func(sesh *Session) OpenWS() error {
 	})
 
 	sesh.WGroup.Go(func() {
-		sesh.eventHandler(sesh.ListenerChannel, sesh.HandlerChannel, sesh.SendChannel)
+		sesh.eventHandler(sesh.ListenerChannel, sesh.HandlerChannel)//, sesh.SendChannel)
 	})
 
 	// sesh.WGroup.Go(func() {
@@ -323,9 +323,11 @@ func (sesh *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interfac
 		select {
 		case <-ticker.C:
 			// continue loop and send heartbeat
-		case <-listening:
-			sesh.SendLogEvent("info", "Heartbeat: Listening channel closed")
-			return
+		case _, ok := <-listening:
+			if !ok {
+				sesh.SendLogEvent("info", "Heartbeat: Listening channel closed")
+				return
+			}
 		}
 	}
 }
@@ -438,11 +440,11 @@ func (sesh *Session) CloseChannels() {
 		sesh.HandlerChannel = nil
 	}
 
-	if sesh.SendChannel != nil {
-		sesh.SendLogEvent("info", "CloseChannels: closing send channel")
-		close(sesh.SendChannel)
-		sesh.SendChannel = nil
-	}
+	// if sesh.SendChannel != nil {
+	// 	sesh.SendLogEvent("info", "CloseChannels: closing send channel")
+	// 	close(sesh.SendChannel)
+	// 	sesh.SendChannel = nil
+	// }
 }
 
 //-----------------------------------------------------------------------------------------------------------------------------------------

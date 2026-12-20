@@ -21,14 +21,14 @@ func main() {
 
 	LoggerChan := make(chan server.LoggerEvent, 100)
 	HandlerChan := make(chan events.GatewayEvent, 100)
-	SendChannel := make(chan server.SendEvent, 100)
+	//SendChannel := make(chan server.SendEvent, 100)
 
 	newSession := server.Session{
 		Token: "",
 		ShouldReconnectOnError: true,
 		LoggerChannel: LoggerChan,
 		HandlerChannel: HandlerChan,
-		SendChannel: SendChannel,
+		//SendChannel: SendChannel,
 		Dialer: websocket.DefaultDialer,
 		RestClient: &http.Client{Timeout: (20 * time.Second)},
 		RateLimitRetry: true,

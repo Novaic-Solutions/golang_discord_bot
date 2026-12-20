@@ -10,7 +10,7 @@ import (
 //     Event handler loop
 //     Processes Dispatch (opcode 0) events received from the event listener.
 //------------------------------------------------------------------------------------
-func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-chan events.GatewayEvent, sendChan <-chan SendEvent) {
+func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-chan events.GatewayEvent) { //, sendChan <-chan SendEvent) {
 	if listening == nil {
 		return
 	}
