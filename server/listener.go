@@ -47,8 +47,6 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 			if sameConnection {
 
 				sesh.SendLogEvent("warning", fmt.Sprintf("Listen: error reading from gateway %s websocket, %s", sesh.Gateway, err))
-				// There has been an error reading, close the websocket so that
-				// OnDisconnect event is emitted.
 				err := sesh.Close()
 				if err != nil {
 					sesh.SendLogEvent("warning", fmt.Sprintf("Listen: error closing session connection, %s", err))

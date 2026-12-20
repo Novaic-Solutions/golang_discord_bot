@@ -445,6 +445,7 @@ func (sesh *Session) CloseChannels() {
 	// 	close(sesh.SendChannel)
 	// 	sesh.SendChannel = nil
 	// }
+	time.Sleep(1 * time.Second)
 }
 
 //-----------------------------------------------------------------------------------------------------------------------------------------
