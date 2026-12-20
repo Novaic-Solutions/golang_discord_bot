@@ -41,7 +41,6 @@ type Session struct {
 	LoggerChannel chan LoggerEvent
 	HandlerChannel chan events.GatewayEvent
 	//SendChannel chan SendEvent
-	//SessionChannel chan interface{}
 	ListenerChannel chan interface{}
 
 	RateLimitRetry bool
@@ -249,6 +248,8 @@ func(sesh *Session) OpenWS() error {
 	// go rountines.
 	//------------------------------------------------------
 	sesh.ListenerChannel = make(chan interface{})
+	sesh.HandlerChannel = make(chan events.GatewayEvent, 100)
+	//sesh.SendChannel = make(chan SendEvent, 100)
 
 	//----------------------------------------------------------------------------------------
 	// Start sending heartbeats and reading messages from Discord.

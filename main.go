@@ -10,7 +10,6 @@ import (
 	"sync"
 	"syscall"
 	"github.com/Novaic-Solutions/golang_discord_module/server"
-	"github.com/Novaic-Solutions/golang_discord_module/events"
 	"github.com/gorilla/websocket"
 )
 
@@ -20,14 +19,14 @@ func main() {
 	var wg sync.WaitGroup
 
 	LoggerChan := make(chan server.LoggerEvent, 100)
-	HandlerChan := make(chan events.GatewayEvent, 100)
+	//HandlerChan := make(chan events.GatewayEvent, 100)
 	//SendChannel := make(chan server.SendEvent, 100)
 
 	newSession := server.Session{
 		Token: "",
 		ShouldReconnectOnError: true,
 		LoggerChannel: LoggerChan,
-		HandlerChannel: HandlerChan,
+		//HandlerChannel: HandlerChan,
 		//SendChannel: SendChannel,
 		Dialer: websocket.DefaultDialer,
 		RestClient: &http.Client{Timeout: (20 * time.Second)},
