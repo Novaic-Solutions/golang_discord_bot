@@ -53,8 +53,11 @@ func(sesh *Session) HandleEvent(event events.GatewayEvent) {
 	switch event.EventType() {
 
 	case "GUILD_CREATE":
+		fmt.Printf("EventHandler: Received GUILD_CREATE event\n")
 		if guildCreateObj, ok := event.(events.GuildCreate); ok {
+			fmt.Printf("EventHandler: Processing GUILD_CREATE for guild ID: %s\n", guildCreateObj.Id)
 			sesh.State.GuildStates[guildCreateObj.Id] = NewGuildState(guildCreateObj)
+			fmt.Printf("EventHandler: Updated State for guild ID: %s\n", guildCreateObj.Id)
 		}
 
 	case "PRESENCE_UPDATE":
