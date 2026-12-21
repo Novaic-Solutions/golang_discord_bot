@@ -30,7 +30,7 @@ type Session struct {
 
 	Identify events.SendIdentify
 
-	status int32
+	//status int32
 
 	LastHeartbeatAck time.Time
 	NextHeartbeatInterval time.Time
@@ -40,7 +40,6 @@ type Session struct {
 
 	LoggerChannel chan LoggerEvent
 	HandlerChannel chan events.GatewayEvent
-	//SendChannel chan SendEvent
 	ListenerChannel chan interface{}
 
 	RateLimitRetry bool
@@ -55,6 +54,8 @@ type Session struct {
 	WGroup *sync.WaitGroup
 	socketMutex sync.Mutex
 	SeshContext context.Context
+
+	State SessionState
 }
 
 type heartbeatOp struct {
