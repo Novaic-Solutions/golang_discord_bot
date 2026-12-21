@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	//"time"
+	"encoding/json"
 	"github.com/Novaic-Solutions/golang_discord_module/events"
 )
 
@@ -36,7 +37,10 @@ func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-cha
 				sesh.SendLogEvent("info", "Handler: Handler Channel Closed")
 				return
 			}
-			fmt.Printf("EventHandler: Current States: %+v\n", sesh.State)
+			// Convert map to indented JSON bytes
+			jsonBytes, _ := json.MarshalIndent( sesh.State, "", "  ")
+			// Cast byte slice to string to print
+			fmt.Printf("EventHandler: Current States: %+v\n", string(jsonBytes))
 			sesh.SendLogEvent("info", fmt.Sprintf("EventHandler: Received event: %+v", event.EventType()))
 			sesh.HandleEvent(event)
 		// default:
