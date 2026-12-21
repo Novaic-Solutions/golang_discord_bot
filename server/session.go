@@ -93,6 +93,7 @@ func(sesh *Session) SendLogEvent(level, message string) {
 //-----------------------------------------------------------------------------------------------------------------------------------------
 func(sesh *Session) OpenWS() error {
 	sesh.SendLogEvent("info", "OpenWS: Opening WebSocket connection")
+	sesh.NewSessionState()
 
 	var err error
 

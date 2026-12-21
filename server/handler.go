@@ -48,6 +48,11 @@ func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-cha
 func(sesh *Session) HandleEvent(event events.GatewayEvent) {
 	switch event.EventType() {
 
+	case "GUILD_CREATE":
+		if guildCreateObj, ok := event.(events.GuildCreate); ok {
+			sesh.State.GuildStates[guildCreateObj.Id] = NewGuildState(guildCreateObj)
+		}
+
 	case "PRESENCE_UPDATE":
 		if presObj, ok := event.(events.Presence); ok {
 			sesh.UpdateUserPresence(presObj)

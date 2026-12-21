@@ -56,6 +56,13 @@ type InteractionIdentifier struct {
 	Token string
 }
 
+
+func(sesh *Session) NewSessionState() {
+	sesh.State = SessionState{
+		GuildStates: make(map[string]GuildState),
+	}
+}
+
 //-------------------------------------------------------
 //   Creates a new GuildState from a GuildCreate event
 //-------------------------------------------------------
