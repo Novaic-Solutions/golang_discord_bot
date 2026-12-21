@@ -66,7 +66,7 @@ func(sesh *Session) NewSessionState() {
 //-------------------------------------------------------
 //   Creates a new GuildState from a GuildCreate event
 //-------------------------------------------------------
-func NewGuildState(CreateObject events.GuildCreate) GuildState {
+func NewGuildState(CreateObject *events.GuildCreate) GuildState {
 	// Create User States for each member in the guild
 	userStates := make(map[string]UserState)
 	for _, member := range CreateObject.Members {
