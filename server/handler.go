@@ -36,6 +36,7 @@ func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-cha
 				sesh.SendLogEvent("info", "Handler: Handler Channel Closed")
 				return
 			}
+			fmt.Printf("EventHandler: Current States: %+v\n", sesh.State)
 			sesh.SendLogEvent("info", fmt.Sprintf("EventHandler: Received event: %+v", event.EventType()))
 			sesh.HandleEvent(event)
 		// default:
