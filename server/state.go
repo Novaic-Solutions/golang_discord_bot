@@ -41,13 +41,24 @@ type UserState struct {
 //-------------------------------------------------------
 type InteractionState struct {
 	Ongoing bool
-	UserId string
 	ChannelId string
 	GuildId string
-	Interactions []events.InteractionCreate
+	Interactions []InteractionIdentifier
 }
 
+// TODO: Do something with the Data field of the interaction
+type InteractionIdentifier struct {
+	InteractionId string
+	UserId string
+	Type int
+	ChannelId string
+	Data any
+	Token string
+}
 
+//-------------------------------------------------------
+//   Creates a new GuildState from a GuildCreate event
+//-------------------------------------------------------
 func NewGuildState(CreateObject events.GuildCreate) GuildState {
 	// Create User States for each member in the guild
 	userStates := make(map[string]UserState)
@@ -69,7 +80,7 @@ func NewGuildState(CreateObject events.GuildCreate) GuildState {
 			userStates[pres.User.Id] = userState
 		}
 	}
-	
+
 	return GuildState{
 		GuildId: CreateObject.Id,
 		UserStates: userStates,
@@ -77,12 +88,87 @@ func NewGuildState(CreateObject events.GuildCreate) GuildState {
 	}
 }
 
+//-------------------------------------------------------
+//   Creates a new InteractionIdentifier from an InteractionCreate event
+//-------------------------------------------------------
+func NewInteractionIdentifier(interObj events.InteractionCreate) InteractionIdentifier {
+	return InteractionIdentifier{
+		InteractionId: interObj.Id,
+		UserId: interObj.User.Id,
+		Type: interObj.Type,
+		ChannelId: interObj.Channel_id,
+		Data: interObj.Data,
+		Token: interObj.Token,
+	}
+}
 
-func (interState *InteractionState) NewInteraction(CreateObject events.InteractionCreate) {
+func(sesh *Session) UpdateUserPresence(presObj events.Presence) {
+	if userState, ok := sesh.State.GuildStates[presObj.Guild_id].UserStates[presObj.User.Id]; ok {
+		userState.Presence = presObj.Status
+		sesh.State.GuildStates[presObj.Guild_id].UserStates[presObj.User.Id] = userState
+	} else {
+		// User not found in the guild, create a new UserState
+		userState := UserState{
+			UserId: presObj.User.Id,
+			UserName: presObj.User.Username,
+			Presence: presObj.Status,
+		}
+		sesh.State.GuildStates[presObj.Guild_id].UserStates[presObj.User.Id] = userState
+	}
+}
 
-	if interState.Interactions == nil {
-		interState.Interactions = make([]events.InteractionCreate, 0)
+//-------------------------------------------------------
+//   Remove Interaction from InteractionState
+//-------------------------------------------------------
+func(sesh *Session) FinishInteraction(interObj events.InteractionCreate) {
+	delete(sesh.State.GuildStates[interObj.Guild_id].Interactions, interObj.User.Id)
+}
+
+//-------------------------------------------------------
+//   Adds an interaction to the InteractionState
+//-------------------------------------------------------
+func(iState InteractionState) AddInteraction(interObj events.InteractionCreate) {
+	intIdentifier := NewInteractionIdentifier(interObj)
+
+	if iState.Interactions == nil {
+		iState.Interactions = make([]InteractionIdentifier, 0)
 	}
 
-	interState.Interactions = append(interState.Interactions, CreateObject)
+	iState.Interactions = append(iState.Interactions, intIdentifier)
 }
+
+//-------------------------------------------------------
+//   Adds an interaction to the InteractionState
+//-------------------------------------------------------
+func(sesh *Session) TrackInteraction(interObj events.InteractionCreate) {
+	if _, ok := sesh.State.GuildStates[interObj.Guild_id].Interactions[interObj.User.Id]; !ok {
+		sesh.State.GuildStates[interObj.Guild_id].Interactions[interObj.User.Id] = InteractionState{
+			Ongoing: true,
+			ChannelId: interObj.Channel_id,
+			GuildId: interObj.Guild_id,
+			Interactions: make([]InteractionIdentifier, 0),
+		}
+	}
+
+	sesh.State.GuildStates[interObj.Guild_id].Interactions[interObj.User.Id].AddInteraction(interObj)
+}
+
+
+
+
+// //-------------------------------------------------------
+// //   Sets the presence status for a user
+// //-------------------------------------------------------
+// func (userState *UserState) SetPresence(PresenceObj events.Presence) {
+// 	userState.Presence = PresenceObj.Status
+// }
+
+
+// func (interState *InteractionState) AddInteraction(CreateObject events.InteractionCreate) {
+
+// 	if interState.Interactions == nil {
+// 		interState.Interactions = make([]events.InteractionCreate, 0)
+// 	}
+
+// 	interState.Interactions = append(interState.Interactions, CreateObject)
+// }

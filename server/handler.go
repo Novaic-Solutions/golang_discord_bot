@@ -9,6 +9,10 @@ import (
 //------------------------------------------------------------------------------------
 //     Event handler loop
 //     Processes Dispatch (opcode 0) events received from the event listener.
+//
+//	   Data will be placed on the channel from the Listener.OnEvent method 
+//		
+//     Each object on the channel is a GatewayEvent created by events.GenerateReceivedEvent
 //------------------------------------------------------------------------------------
 func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-chan events.GatewayEvent) { //, sendChan <-chan SendEvent) {
 	if listening == nil {
@@ -32,9 +36,25 @@ func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-cha
 				sesh.SendLogEvent("info", "Handler: Handler Channel Closed")
 				return
 			}
-			sesh.SendLogEvent("info", fmt.Sprintf("EventHandler: Received event: %+v", event))
+			sesh.SendLogEvent("info", fmt.Sprintf("EventHandler: Received event: %+v", event.EventType()))
+			sesh.HandleEvent(event)
 		// default:
 		// 	time.Sleep(100 * time.Millisecond) // Prevent busy looping
+		}
+	}
+}
+
+func(sesh *Session) HandleEvent(event events.GatewayEvent) {
+	switch event.EventType() {
+
+	case "PRESENCE_UPDATE":
+		if presObj, ok := event.(events.Presence); ok {
+			sesh.UpdateUserPresence(presObj)
+		}
+
+	case "INTERACTION_CREATE":
+		if interObj, ok := event.(events.InteractionCreate); ok {
+			sesh.TrackInteraction(interObj)
 		}
 	}
 }
