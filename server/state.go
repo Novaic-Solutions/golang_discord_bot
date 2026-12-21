@@ -29,6 +29,7 @@ type GuildState struct {
 //-------------------------------------------------------
 type UserState struct {
 	UserId string
+	UserName string
 	Presence string
 }
 
@@ -44,4 +45,44 @@ type InteractionState struct {
 	ChannelId string
 	GuildId string
 	Interactions []events.InteractionCreate
+}
+
+
+func NewGuildState(CreateObject events.GuildCreate) GuildState {
+	// Create User States for each member in the guild
+	userStates := make(map[string]UserState)
+	for _, member := range CreateObject.Members {
+		userState := UserState{
+			UserId: member.User.Id,
+			UserName: member.User.Username,
+			Presence: "offline", // set initial presence to offline
+		}
+		// Add the user state to the map
+		// This will be added to the UserStates map in the returned GuildState
+		userStates[member.User.Id] = userState
+	}
+
+	// Set presence for each user that isnt offline
+	for _, pres := range CreateObject.Presences {
+		if userState, ok := userStates[pres.User.Id]; ok {
+			userState.Presence = pres.Status
+			userStates[pres.User.Id] = userState
+		}
+	}
+	
+	return GuildState{
+		GuildId: CreateObject.Id,
+		UserStates: userStates,
+		Interactions: make(map[string]InteractionState),
+	}
+}
+
+
+func (interState *InteractionState) NewInteraction(CreateObject events.InteractionCreate) {
+
+	if interState.Interactions == nil {
+		interState.Interactions = make([]events.InteractionCreate, 0)
+	}
+
+	interState.Interactions = append(interState.Interactions, CreateObject)
 }

@@ -696,7 +696,7 @@ func (e *MessageReactionRemoveEmoji) EventType() string {
 type Presence struct {
 	User          *data.User    `json:"user,omitempty"`
 	Guild_id      *string       `json:"guild_id,omitempty"`
-	Status        *string       `json:"status,omitempty"`
+	Status        string       `json:"status"`
 	Activities    *[]Activity   `json:"activities,omitempty"`
 	Client_status *ClientStatus `json:"client_status,omitempty"`
 }
