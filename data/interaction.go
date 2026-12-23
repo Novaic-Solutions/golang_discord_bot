@@ -1,22 +1,22 @@
 package data
 
 type Interaction struct {
-	Id                               *string         `json:"id,omitempty"`
-	Application_id                   *string         `json:"application_id,omitempty"`
+	Id                               string         `json:"id,omitempty"`
+	Application_id                   string         `json:"application_id,omitempty"`
 	Type                             int             `json:"type,omitempty"`
 	Data                             any             `json:"data,omitempty"`
 	Guild                            *PartialGuild   `json:"guild,omitempty"`
-	Guild_id                         *string         `json:"guild_id,omitempty"`
+	Guild_id                         string          `json:"guild_id,omitempty"`
 	Channel                          *PartialChannel `json:"channel,omitempty"`
-	Channel_id                       *string         `json:"channel_id,omitempty"`
+	Channel_id                       string         `json:"channel_id,omitempty"`
 	Member                           *GuildMember    `json:"member,omitempty"`
 	User                             *User           `json:"user,omitempty"`
-	Token                            *string         `json:"token,omitempty"`
-	Version                          *int            `json:"version,omitempty"`
+	Token                            string         `json:"token,omitempty"`
+	Version                          int            `json:"version,omitempty"`
 	Message                          *Message        `json:"message,omitempty"`
-	App_permission                   *string         `json:"app_permission,omitempty"`
-	Locale                           *string         `json:"locale,omitempty"`
-	Guild_locale                     *string         `json:"guild_locale,omitempty"`
+	App_permission                   string         `json:"app_permission,omitempty"`
+	Locale                           string         `json:"locale,omitempty"`
+	Guild_locale                     string         `json:"guild_locale,omitempty"`
 	Entitlements                     *[]Entitlement  `json:"entitlements,omitempty"`
 	Authorization_integration_owners any             `json:"authorization_integration_owners,omitempty"`
 	Context                          int             `json:"context,omitempty"`
@@ -24,13 +24,13 @@ type Interaction struct {
 }
 
 type ApplicationCommand struct {
-	Id        *string                               `json:"id,omitempty"`
-	Name      *string                               `json:"name,omitempty"`
+	Id        string                               `json:"id,omitempty"`
+	Name      string                               `json:"name,omitempty"`
 	Type      int                                   `json:"type,omitempty"`
 	Resolved  ResolvedData                          `json:"resolved,omitempty"`
 	Options   []ApplicationCommandInteractionOption `json:"options,omitempty"`
-	Guild_id  *string                               `json:"guild_id,omitempty"`
-	Target_id *string                               `json:"target_id,omitempty"`
+	Guild_id  string                               `json:"guild_id,omitempty"`
+	Target_id string                               `json:"target_id,omitempty"`
 }
 
 type ResolvedData struct {

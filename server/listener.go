@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 	"github.com/gorilla/websocket"
-	//"github.com/Novaic-Solutions/golang_discord_module/events"
+	"github.com/Novaic-Solutions/golang_discord_module/events"
 )
 
 // Minimal structures for Gateway communication
@@ -47,8 +47,6 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 			if sameConnection {
 
 				sesh.SendLogEvent("warning", fmt.Sprintf("Listen: error reading from gateway %s websocket, %s", sesh.Gateway, err))
-				// There has been an error reading, close the websocket so that
-				// OnDisconnect event is emitted.
 				err := sesh.Close()
 				if err != nil {
 					sesh.SendLogEvent("warning", fmt.Sprintf("Listen: error closing session connection, %s", err))
@@ -63,9 +61,11 @@ func (sesh *Session) listen(wsConn *websocket.Conn, listening <-chan interface{}
 
 		select {
 
-		case <-listening:
-			fmt.Println("Listen: Listening channel closed")
-			return
+		case _, ok := <-listening:
+			if !ok {
+				sesh.SendLogEvent("info", "Listen: Listening channel closed")
+				return
+			}
 
 		case <-sesh.SeshContext.Done():
 			return
@@ -96,12 +96,14 @@ func(sesh *Session) OnEvent(event []byte) (*GatewayPayload, error) {
 	//------------------------------------------------------------------------------------
 	case 0:
 		sesh.SendLogEvent("info", fmt.Sprintf("OnEvent: Dispatch -- 0 -- event received: %s", string(event)))
-		// ev, err := events.GenerateReceivedEvent(event)
-		// if err != nil {
-		// 	sesh.SendLogEvent("error", fmt.Sprintf("OnEvent: Error generating received event: %v", err))
-		// 	return newEvent, err
-		// }
-		// sesh.HandlerChannel <- ev.(events.GatewayEvent)
+		if newEvent.T != "READY" {
+			ev, err := events.GenerateReceivedEvent(event)
+			if err != nil {
+				sesh.SendLogEvent("error", fmt.Sprintf("OnEvent: Error generating received event: %v", err))
+				return newEvent, err
+			}
+			sesh.HandlerChannel <- ev.(events.GatewayEvent)
+		}
 		return newEvent, nil
 
 	//------------------------------------------------------------------------------------

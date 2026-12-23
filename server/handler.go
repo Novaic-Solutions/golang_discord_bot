@@ -2,21 +2,25 @@ package server
 
 import (
 	"fmt"
+	//"time"
+	"encoding/json"
 	"github.com/Novaic-Solutions/golang_discord_module/events"
 )
 
 //------------------------------------------------------------------------------------
 //     Event handler loop
 //     Processes Dispatch (opcode 0) events received from the event listener.
+//
+//	   Data will be placed on the channel from the Listener.OnEvent method 
+//		
+//     Each object on the channel is a GatewayEvent created by events.GenerateReceivedEvent
 //------------------------------------------------------------------------------------
-func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-chan events.GatewayEvent, sendChan <-chan SendEvent) {
+func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-chan events.GatewayEvent) { //, sendChan <-chan SendEvent) {
 	if listening == nil {
 		return
 	}
 
 	for {
-		
-		sesh.SendLogEvent("info", "EventHandler: Looped")
 		
 		select {
 		
@@ -27,9 +31,46 @@ func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-cha
 			sesh.SendLogEvent("info","Handler: Listening Channel Closed")
 			return
 
-		case event := <-handlerChan:
+		case event, ok := <-handlerChan:
 			// Process incoming events here
-			sesh.SendLogEvent("info", fmt.Sprintf("EventHandler: Received event: %+v", event))
+			if !ok {
+				sesh.SendLogEvent("info", "Handler: Handler Channel Closed")
+				return
+			}
+			// Convert map to indented JSON bytes
+			jsonBytes, _ := json.MarshalIndent( sesh.State, "", "  ")
+			// Cast byte slice to string to print
+			fmt.Printf("EventHandler: Current States: %+v\n", string(jsonBytes))
+			sesh.SendLogEvent("info", fmt.Sprintf("EventHandler: Received event: %+v", event.EventType()))
+			sesh.HandleEvent(event)
+
+		}
+	}
+}
+
+//------------------------------------------------------------------------------------
+//     Event handler for specific event types
+//------------------------------------------------------------------------------------
+
+type EventHandlerFunc func(sesh *Session, event events.GatewayEvent)
+
+func(sesh *Session) HandleEvent(event events.GatewayEvent) {
+	switch event.EventType() {
+
+	case "GUILD_CREATE":
+		fmt.Printf("EventHandler: Received GUILD_CREATE event\n")
+		if guildCreateObj, ok := event.(*events.GuildCreate); ok {
+			sesh.State.GuildStates[guildCreateObj.Id] = NewGuildState(guildCreateObj)
+		}
+
+	case "PRESENCE_UPDATE":
+		if presObj, ok := event.(events.Presence); ok {
+			sesh.UpdateUserPresence(presObj)
+		}
+
+	case "INTERACTION_CREATE":
+		if interObj, ok := event.(events.InteractionCreate); ok {
+			sesh.TrackInteraction(interObj)
 		}
 	}
 }

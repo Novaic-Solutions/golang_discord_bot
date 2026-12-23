@@ -30,7 +30,7 @@ type Session struct {
 
 	Identify events.SendIdentify
 
-	status int32
+	//status int32
 
 	LastHeartbeatAck time.Time
 	NextHeartbeatInterval time.Time
@@ -39,9 +39,7 @@ type Session struct {
 	Conn   *websocket.Conn
 
 	LoggerChannel chan LoggerEvent
-	///HandlerChannel chan HandlerEvent
-	SendChannel chan SendEvent
-	//SessionChannel chan interface{}
+	HandlerChannel chan events.GatewayEvent
 	ListenerChannel chan interface{}
 
 	RateLimitRetry bool
@@ -56,6 +54,8 @@ type Session struct {
 	WGroup *sync.WaitGroup
 	socketMutex sync.Mutex
 	SeshContext context.Context
+
+	State SessionState
 }
 
 type heartbeatOp struct {
@@ -93,6 +93,7 @@ func(sesh *Session) SendLogEvent(level, message string) {
 //-----------------------------------------------------------------------------------------------------------------------------------------
 func(sesh *Session) OpenWS() error {
 	sesh.SendLogEvent("info", "OpenWS: Opening WebSocket connection")
+	sesh.NewSessionState()
 
 	var err error
 
@@ -249,6 +250,8 @@ func(sesh *Session) OpenWS() error {
 	// go rountines.
 	//------------------------------------------------------
 	sesh.ListenerChannel = make(chan interface{})
+	sesh.HandlerChannel = make(chan events.GatewayEvent, 100)
+	//sesh.SendChannel = make(chan SendEvent, 100)
 
 	//----------------------------------------------------------------------------------------
 	// Start sending heartbeats and reading messages from Discord.
@@ -262,8 +265,12 @@ func(sesh *Session) OpenWS() error {
 	})
 
 	sesh.WGroup.Go(func() {
-		sesh.sender(sesh.ListenerChannel, sesh.SendChannel)
+		sesh.eventHandler(sesh.ListenerChannel, sesh.HandlerChannel)//, sesh.SendChannel)
 	})
+
+	// sesh.WGroup.Go(func() {
+	// 	sesh.sender(sesh.ListenerChannel, sesh.SendChannel)
+	// })
 
 	sesh.SendLogEvent("info", "OpenWS: exiting")
 	return nil
@@ -319,9 +326,11 @@ func (sesh *Session) heartbeat(wsConn *websocket.Conn, listening <-chan interfac
 		select {
 		case <-ticker.C:
 			// continue loop and send heartbeat
-		case <-listening:
-			sesh.SendLogEvent("info", "Heartbeat: Listening channel closed")
-			return
+		case _, ok := <-listening:
+			if !ok {
+				sesh.SendLogEvent("info", "Heartbeat: Listening channel closed")
+				return
+			}
 		}
 	}
 }
@@ -428,17 +437,18 @@ func (sesh *Session) CloseChannels() {
 		sesh.ListenerChannel = nil
 	}
 
-	// if sesh.HandlerChannel != nil {
-	// 	sesh.SendLogEvent("info", "CloseChannels: closing handler channel")
-	// 	close(sesh.HandlerChannel)
-	// 	sesh.HandlerChannel = nil
-	// }
-
-	if sesh.SendChannel != nil {
-		sesh.SendLogEvent("info", "CloseChannels: closing send channel")
-		close(sesh.SendChannel)
-		sesh.SendChannel = nil
+	if sesh.HandlerChannel != nil {
+		sesh.SendLogEvent("info", "CloseChannels: closing handler channel")
+		close(sesh.HandlerChannel)
+		sesh.HandlerChannel = nil
 	}
+
+	// if sesh.SendChannel != nil {
+	// 	sesh.SendLogEvent("info", "CloseChannels: closing send channel")
+	// 	close(sesh.SendChannel)
+	// 	sesh.SendChannel = nil
+	// }
+	time.Sleep(1 * time.Second)
 }
 
 //-----------------------------------------------------------------------------------------------------------------------------------------
