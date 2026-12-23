@@ -24,8 +24,12 @@ func(sesh *Session) restApiHandler(restChan <-chan RequestObj) {
 				return
 
 			case req, ok := <-restChan:
+				if !ok {
+					sesh.SendLogEvent("info", "RestAPI: Rest Channel Closed")
+					return
+				}
+
 				
-			
 
 		}
 
@@ -37,7 +41,7 @@ func(sesh *Session) restApiHandler(restChan <-chan RequestObj) {
 func (sesh *Session) SendRequest(method, urlStr, contentType string, body []byte) (response []byte, err error) {
 	newReq, err := http.NewRequest(method, urlStr, bytes.NewBuffer(body))
 	if err != nil {
-		return
+		return nil, err
 	}
 
 	newReq.Header.Set("authorization", sesh.Token)
@@ -46,7 +50,7 @@ func (sesh *Session) SendRequest(method, urlStr, contentType string, body []byte
 	
 	resp, err := http.DefaultClient.Do(newReq)
 	if err != nil {
-		return
+		return nil, err
 	}
 
 	defer func() {
@@ -59,13 +63,19 @@ func (sesh *Session) SendRequest(method, urlStr, contentType string, body []byte
 	response, err = io.ReadAll(resp.Body)
 	if err != nil {
 		sesh.SendLogEvent("info", fmt.Sprintf("RestAPI.SendRequest: error reading resp body %v", err))
-		return
+		return nil, err
 	}
 
-
-	return
+	return response, nil
 }
 
+
+//--------------------------------------------------------------------------------
+//     Response Handler
+//--------------------------------------------------------------------------------
+func (sesh *Session) responseHandler(resp []byte) {
+
+}
 
 //-----------------------------------------------------------------------------
 //     Rate Limit
