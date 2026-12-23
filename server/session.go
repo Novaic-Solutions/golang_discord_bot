@@ -40,6 +40,7 @@ type Session struct {
 
 	LoggerChannel chan LoggerEvent
 	HandlerChannel chan events.GatewayEvent
+	RestChannel chan RequestObj
 	ListenerChannel chan interface{}
 
 	RateLimitRetry bool
@@ -251,6 +252,7 @@ func(sesh *Session) OpenWS() error {
 	//------------------------------------------------------
 	sesh.ListenerChannel = make(chan interface{})
 	sesh.HandlerChannel = make(chan events.GatewayEvent, 100)
+	sesh.RestChannel = make(chan RequestObj, 100)
 	//sesh.SendChannel = make(chan SendEvent, 100)
 
 	//----------------------------------------------------------------------------------------

@@ -15,6 +15,25 @@ type RequestObj struct {
 	ContentType string
 }
 
+func(sesh *Session) restApiHandler(restChan <-chan RequestObj) {
+	for {
+
+		select {
+
+			case <-sesh.SeshContext.Done():
+				return
+
+			case req, ok := <-restChan:
+				
+			
+
+		}
+
+	}
+}
+
+//--------------------------------------------------------------------------------
+
 func (sesh *Session) SendRequest(method, urlStr, contentType string, body []byte) (response []byte, err error) {
 	newReq, err := http.NewRequest(method, urlStr, bytes.NewBuffer(body))
 	if err != nil {
