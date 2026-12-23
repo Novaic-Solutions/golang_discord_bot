@@ -43,11 +43,16 @@ func(sesh *Session) eventHandler(listening <-chan interface{}, handlerChan <-cha
 			fmt.Printf("EventHandler: Current States: %+v\n", string(jsonBytes))
 			sesh.SendLogEvent("info", fmt.Sprintf("EventHandler: Received event: %+v", event.EventType()))
 			sesh.HandleEvent(event)
-		// default:
-		// 	time.Sleep(100 * time.Millisecond) // Prevent busy looping
+
 		}
 	}
 }
+
+//------------------------------------------------------------------------------------
+//     Event handler for specific event types
+//------------------------------------------------------------------------------------
+
+type EventHandlerFunc func(sesh *Session, event events.GatewayEvent)
 
 func(sesh *Session) HandleEvent(event events.GatewayEvent) {
 	switch event.EventType() {
