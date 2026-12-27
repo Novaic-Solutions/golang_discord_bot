@@ -14,4 +14,8 @@ type RestChannelMessage struct {
 	Components []interface{} `json:"components"`
 }
 
+type RestComponentMessage struct {
+	
+}
+
 func CreateMessage()

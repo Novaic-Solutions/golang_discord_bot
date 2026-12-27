@@ -1,11 +1,24 @@
 package data
 
+type Component interface {
+	GetType() string
+}
+
+//--------------------------------------------------------------------------------------------
+//      Action Row
+//--------------------------------------------------------------------------------------------
 type ActionRow struct {
 	Type       int   `json:"type,omitempty"`
 	Id         *int  `json:"id,omitempty"`
 	Components []any `json:"components,omitempty"`
 }
 
+func (a ActionRow) GetType() string {
+	return "ActionRow"
+}
+//--------------------------------------------------------------------------------------------
+//      Action Row Button
+//--------------------------------------------------------------------------------------------
 type ActionRowButton struct {
 	Type      int     `json:"type,omitempty"`
 	Id        *int    `json:"id,omitempty"`
@@ -17,6 +30,13 @@ type ActionRowButton struct {
 	Emoji     *Emoji  `json:"emoji,omitempty"`
 }
 
+func (a ActionRowButton) GetType() string {
+	return "ActionRowButton"
+}
+
+//--------------------------------------------------------------------------------------------
+//      Button
+//--------------------------------------------------------------------------------------------
 type Button struct {
 	Type      int     `json:"type,omitempty"`
 	Id        *int    `json:"id,omitempty"`
@@ -29,6 +49,13 @@ type Button struct {
 	Disabled  *bool   `json:"disabled,omitempty"`
 }
 
+func (b Button) GetType() string {
+	return "Button"
+}
+
+//--------------------------------------------------------------------------------------------
+//      String Select
+//--------------------------------------------------------------------------------------------
 type StringSelect struct {
 	Type        int                  `json:"type,omitempty"`
 	Id          *int                 `json:"id,omitempty"`
@@ -39,6 +66,10 @@ type StringSelect struct {
 	Max_values  *int                 `json:"max_values,omitempty"`
 	Required    *bool                `json:"required,omitempty"`
 	Disabled    *bool                `json:"disabled,omitempty"`
+}
+
+func (s StringSelect) GetType() string {
+	return "StringSelect"
 }
 
 type StringSelectOption struct {
@@ -57,6 +88,9 @@ type StringSelectInteractionResponse struct {
 	Values         []string `json:"values,omitempty"`
 }
 
+//--------------------------------------------------------------------------------------------
+//      Text Input
+//--------------------------------------------------------------------------------------------
 type TextInput struct {
 	Type        int     `json:"type,omitempty"`
 	Id          *int    `json:"id,omitempty"`
@@ -69,6 +103,10 @@ type TextInput struct {
 	Placeholder *string `json:"placeholder,omitempty"`
 }
 
+func (t TextInput) GetType() string {
+	return "TextInput"
+}
+
 type TextInputInteractionResponse struct {
 	Type      int     `json:"type,omitempty"`
 	Id        *int    `json:"id,omitempty"`
@@ -76,6 +114,9 @@ type TextInputInteractionResponse struct {
 	Value     *string `json:"value,omitempty"`
 }
 
+//--------------------------------------------------------------------------------------------
+//      User Select
+//--------------------------------------------------------------------------------------------
 type UserSelect struct {
 	Type           int             `json:"type,omitempty"`
 	Id             *int            `json:"id,omitempty"`
@@ -86,6 +127,10 @@ type UserSelect struct {
 	Max_values     *int            `json:"max_values,omitempty"`
 	Required       *bool           `json:"required,omitempty"`
 	Disabled       *bool           `json:"disabled,omitempty"`
+}
+
+func (u UserSelect) GetType() string {
+	return "UserSelect"
 }
 
 type DefaultValue struct {
@@ -102,6 +147,9 @@ type UserSelectInteractionResponse struct {
 	Values         []string      `json:"values,omitempty"`
 }
 
+//--------------------------------------------------------------------------------------------
+//      Role Select
+//--------------------------------------------------------------------------------------------
 type RoleSelect struct {
 	Type           int             `json:"type,omitempty"`
 	Id             *int            `json:"id,omitempty"`
@@ -114,6 +162,10 @@ type RoleSelect struct {
 	Disabled       *bool           `json:"disabled,omitempty"`
 }
 
+func (r RoleSelect) GetType() string {
+	return "RoleSelect"
+}
+
 type RoleSelectInteractionResponse struct {
 	Type           int           `json:"type,omitempty"`
 	Component_type *int          `json:"component_type,omitempty"`
@@ -123,6 +175,10 @@ type RoleSelectInteractionResponse struct {
 	Values         []string      `json:"values,omitempty"`
 }
 
+
+//--------------------------------------------------------------------------------------------
+//      Mentionable Select
+//--------------------------------------------------------------------------------------------
 type MentionableSelect struct {
 	Type           int             `json:"type,omitempty"`
 	Id             *int            `json:"id,omitempty"`
@@ -135,6 +191,10 @@ type MentionableSelect struct {
 	Disabled       *bool           `json:"disabled,omitempty"`
 }
 
+func (m MentionableSelect) GetType() string {
+	return "MentionableSelect"
+}
+
 type MentionableSelectInteractionResponse struct {
 	Type           int           `json:"type,omitempty"`
 	Component_type *int          `json:"component_type,omitempty"`
@@ -144,6 +204,9 @@ type MentionableSelectInteractionResponse struct {
 	Values         []string      `json:"values,omitempty"`
 }
 
+//--------------------------------------------------------------------------------------------
+//      Channel Select
+//--------------------------------------------------------------------------------------------
 type ChannelSelect struct {
 	Type           int             `json:"type,omitempty"`
 	Id             *int            `json:"id,omitempty"`
@@ -156,6 +219,10 @@ type ChannelSelect struct {
 	Disabled       *bool           `json:"disabled,omitempty"`
 }
 
+func (c ChannelSelect) GetType() string {
+	return "ChannelSelect"
+}
+
 type ChannelSelectInteractionResponse struct {
 	Type           int           `json:"type,omitempty"`
 	Component_type *int          `json:"component_type,omitempty"`
@@ -165,6 +232,9 @@ type ChannelSelectInteractionResponse struct {
 	Values         []string      `json:"values,omitempty"`
 }
 
+//--------------------------------------------------------------------------------------------
+//      Section
+//--------------------------------------------------------------------------------------------
 type Section struct {
 	Type       int    `json:"type,omitempty"`
 	Id         *int   `json:"id,omitempty"`
@@ -172,11 +242,21 @@ type Section struct {
 	Accessory  *any   `json:"accessory,omitempty"`
 }
 
-// ChildComponent of a Section
+func (s Section) GetType() string {
+	return "Section"
+}
+
+//--------------------------------------------------------------------------------------------
+//      Text Display
+//--------------------------------------------------------------------------------------------
 type TextDisplay struct {
 	Type    int     `json:"type,omitempty"`
 	Id      *int    `json:"id,omitempty"`
 	Content *string `json:"content,omitempty"`
+}
+
+func (t TextDisplay) GetType() string {
+	return "TextDisplay"
 }
 
 type TestDisplayInteractionResponse struct {
@@ -184,13 +264,19 @@ type TestDisplayInteractionResponse struct {
 	Id   *int `json:"id,omitempty"`
 }
 
-// Section Accessory Components
+//--------------------------------------------------------------------------------------------
+//      Thumbnail
+//--------------------------------------------------------------------------------------------
 type Thumbnail struct {
 	Type        int                `json:"type,omitempty"`
 	Id          *int               `json:"id,omitempty"`
 	Media       *UnfurledMediaItem `json:"media,omitempty"`
 	Description *string            `json:"description,omitempty"`
 	Spoiler     *bool              `json:"spoiler,omitempty"`
+}
+
+func (t Thumbnail) GetType() string {
+	return "Thumbnail"
 }
 
 type UnfurledMediaItem struct {
@@ -205,11 +291,19 @@ type UnfurledMediaItem struct {
 	Attachment_id       *string `json:"attachment_id,omitempty"`
 }
 
+//--------------------------------------------------------------------------------------------
+//      Media Gallery
+//--------------------------------------------------------------------------------------------
 type MediaGallery struct {
 	Type  int                 `json:"type,omitempty"`
 	Id    *int                `json:"id,omitempty"`
 	Items []*MediaGalleryItem `json:"items,omitempty"`
 }
+
+func (m MediaGallery) GetType() string {
+	return "MediaGallery"
+}
+
 
 type MediaGalleryItem struct {
 	Media       *UnfurledMediaItem `json:"media,omitempty"`
@@ -217,6 +311,9 @@ type MediaGalleryItem struct {
 	Spoiler     *bool              `json:"spoiler,omitempty"`
 }
 
+//--------------------------------------------------------------------------------------------
+//      File
+//--------------------------------------------------------------------------------------------
 type File struct {
 	Type    int                `json:"type,omitempty"`
 	Id      *int               `json:"id,omitempty"`
@@ -226,6 +323,13 @@ type File struct {
 	Size    *int               `json:"size,omitempty"`
 }
 
+func (f File) GetType() string {
+	return "File"
+}
+
+//--------------------------------------------------------------------------------------------
+//      Separator
+//--------------------------------------------------------------------------------------------
 type Separator struct {
 	Type    int   `json:"type,omitempty"`
 	Id      *int  `json:"id,omitempty"`
@@ -233,6 +337,12 @@ type Separator struct {
 	Spacing *int  `json:"spacing,omitempty"`
 }
 
+func (s Separator) GetType() string {
+	return "Separator"
+}
+//--------------------------------------------------------------------------------------------
+//      Container
+//--------------------------------------------------------------------------------------------
 type Container struct {
 	Type         int    `json:"type,omitempty"`
 	Id           *int   `json:"id,omitempty"`
@@ -241,6 +351,13 @@ type Container struct {
 	Spoiler      *bool  `json:"spoiler,omitempty"`
 }
 
+func (c Container) GetType() string {
+	return "Container"
+}
+
+//--------------------------------------------------------------------------------------------
+//      Label
+//--------------------------------------------------------------------------------------------
 type Label struct {
 	Type        int     `json:"type,omitempty"`
 	Id          *int    `json:"id,omitempty"`
@@ -249,12 +366,19 @@ type Label struct {
 	Component   *any    `json:"component,omitempty"`
 }
 
+func (l Label) GetType() string {
+	return "Label"
+}
+
 type LabelInteractionResponse struct {
 	Type      int  `json:"type,omitempty"`
 	Id        *int `json:"id,omitempty"`
 	Component *any `json:"component,omitempty"`
 }
 
+//--------------------------------------------------------------------------------------------
+//      File Upload
+//--------------------------------------------------------------------------------------------
 type FileUpload struct {
 	Type       int       `json:"type,omitempty"`
 	Id         *int      `json:"id,omitempty"`
@@ -265,6 +389,10 @@ type FileUpload struct {
 	File_types *[]string `json:"file_types,omitempty"`
 }
 
+func (f FileUpload) GetType() string {
+	return "FileUpload"
+}
+
 type FileUploadInteractionResponse struct {
 	Type      int       `json:"type,omitempty"`
 	Id        *int      `json:"id,omitempty"`
@@ -272,12 +400,18 @@ type FileUploadInteractionResponse struct {
 	Values    *[]string `json:"values,omitempty"`
 }
 
+//--------------------------------------------------------------------------------------------
+//      Radio Group
+//--------------------------------------------------------------------------------------------
 type RadioGroup struct {
 	Type      int                 `json:"type,omitempty"`
 	Id        *int                `json:"id,omitempty"`
 	Custom_id *string             `json:"custom_id,omitempty"`
 	Required  *bool               `json:"required,omitempty"`
 	Options   *[]RadioGroupOption `json:"options,omitempty"`
+}
+func (r RadioGroup) GetType() string {
+	return "RadioGroup"
 }
 
 type RadioGroupOption struct {
@@ -294,6 +428,9 @@ type RadioGroupInteractionResponse struct {
 	Value     *string `json:"value,omitempty"`
 }
 
+//--------------------------------------------------------------------------------------------
+//      Checkbox Group
+//--------------------------------------------------------------------------------------------
 type CheckboxGroup struct {
 	Type       int                    `json:"type,omitempty"`
 	Id         *int                   `json:"id,omitempty"`
@@ -302,6 +439,10 @@ type CheckboxGroup struct {
 	Min_values *int                   `json:"min_values,omitempty"`
 	Max_values *int                   `json:"max_values,omitempty"`
 	Required   *bool                  `json:"required,omitempty"`
+}
+
+func (c CheckboxGroup) GetType() string {
+	return "CheckboxGroup"
 }
 
 type CheckboxGroupOption struct {
@@ -318,6 +459,10 @@ type CheckboxGroupInteractionResponse struct {
 	Values    *[]string `json:"values,omitempty"`
 }
 
+
+//--------------------------------------------------------------------------------------------
+//      Checkbox
+//--------------------------------------------------------------------------------------------
 type Checkbox struct {
 	Type      int     `json:"type,omitempty"`
 	Id        *int    `json:"id,omitempty"`
@@ -331,3 +476,17 @@ type CheckboxInteractionResponse struct {
 	Custom_id *string `json:"custom_id,omitempty"`
 	Value     *bool   `json:"value,omitempty"`
 }
+
+func (c Checkbox) GetType() string {
+	return "Checkbox"
+}
+
+
+//--------------------------------------------------------------------------------------------
+//      Collapsible
+//--------------------------------------------------------------------------------------------
+
+
+//--------------------------------------------------------------------------------------------
+//      d
+//--------------------------------------------------------------------------------------------
