@@ -536,14 +536,51 @@ type OverflowMenu struct {
 	Groups []OverflowMenuGroup `json:"groups,omitempty"`
 }
 
+func (o OverflowMenu) GetType() string {
+	return "OverflowMenu"
+}
 
-
+type OverflowMenuGroup struct {
+	Label   string `json:"label,omitempty"`
+	Components []MenuActionItem `json:"components,omitempty"`
+}
 //--------------------------------------------------------------------------------------------
 //      Menu Action Item
 //--------------------------------------------------------------------------------------------
+type MenuActionItem struct {
+	Type      	int `json:"type,omitempty"`
+	Id        	int    `json:"id,omitempty"`
+	Custom_id 	string `json:"custom_id,omitempty"`
+	Label     	string `json:"label,omitempty"`
+	Style     	int     `json:"style,omitempty"`
+	Description string `json:"description,omitempty"`
+	Url       	string `json:"url,omitempty"`
+	Emoji     	PartialEmoji `json:"emoji,omitempty"`
+	Disabled   	bool   `json:"disabled,omitempty"`
+}
 
+func (m MenuActionItem) GetType() string {
+	return "MenuActionItem"
+}
 
 //--------------------------------------------------------------------------------------------
 //      Color Picker
 //--------------------------------------------------------------------------------------------
+type ColorPicker struct {
+	Type       int `json:"type,omitempty"`
+	Id         int    `json:"id,omitempty"`
+	Custom_id  string `json:"custom_id,omitempty"`
+	Required   bool   `json:"required,omitempty"`
+	Default    int     `json:"default,omitempty"`
+}
 
+func (c ColorPicker) GetType() string {
+	return "ColorPicker"
+}
+
+type ColorPickerIteractionResponse struct {
+	Type       int `json:"type,omitempty"`
+	Id         int `json:"id,omitempty"`
+	Custom_id  string `json:"custom_id,omitempty"`
+	Value      string `json:"value,omitempty"`
+}
