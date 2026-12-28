@@ -361,6 +361,7 @@ type Separator struct {
 func (s Separator) GetType() string {
 	return "Separator"
 }
+
 func (s Separator) Collapser() bool {
 	return true
 }
@@ -515,16 +516,26 @@ type Collapsible struct {
 	Items     *[]CollapsibleItem `json:"items,omitempty"`
 }
 
+func (c Collapsible) GetType() string {
+	return "Collapsible"
+}
+
 type CollapsibleItem struct {
 	Label       *string `json:"label,omitempty"`
 	Description *string `json:"description,omitempty"`
 	Expanded    *bool   `json:"expanded,omitempty"`
-	Components  
+	Components  []CollapsibleComponent `json:"components,omitempty"`
 }
 
 //--------------------------------------------------------------------------------------------
 //      Overflow Menu
 //--------------------------------------------------------------------------------------------
+type OverflowMenu struct {
+	Type int `json:"type,omitempty"`
+	Id        *int    `json:"id,omitempty"`
+	Groups []OverflowMenuGroup `json:"groups,omitempty"`
+}
+
 
 
 //--------------------------------------------------------------------------------------------
