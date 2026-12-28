@@ -5,7 +5,7 @@ type Component interface {
 }
 
 type CollapsibleComponent interface {
-	
+	Collapser() bool
 }
 
 //--------------------------------------------------------------------------------------------
@@ -19,6 +19,10 @@ type ActionRow struct {
 
 func (a ActionRow) GetType() string {
 	return "ActionRow"
+}
+
+func (a ActionRow) Collapser() bool {
+	return true
 }
 //--------------------------------------------------------------------------------------------
 //      Action Row Button
@@ -250,6 +254,9 @@ func (s Section) GetType() string {
 	return "Section"
 }
 
+func (s Section) Collapser() bool {
+	return true
+}
 //--------------------------------------------------------------------------------------------
 //      Text Display
 //--------------------------------------------------------------------------------------------
@@ -261,6 +268,10 @@ type TextDisplay struct {
 
 func (t TextDisplay) GetType() string {
 	return "TextDisplay"
+}
+
+func (t TextDisplay) Collapser() bool {
+	return true
 }
 
 type TestDisplayInteractionResponse struct {
@@ -308,6 +319,9 @@ func (m MediaGallery) GetType() string {
 	return "MediaGallery"
 }
 
+func (m MediaGallery) Collapser() bool {
+	return true
+}
 
 type MediaGalleryItem struct {
 	Media       *UnfurledMediaItem `json:"media,omitempty"`
@@ -330,6 +344,9 @@ type File struct {
 func (f File) GetType() string {
 	return "File"
 }
+func (f File) Collapser() bool {
+	return true
+}
 
 //--------------------------------------------------------------------------------------------
 //      Separator
@@ -343,6 +360,9 @@ type Separator struct {
 
 func (s Separator) GetType() string {
 	return "Separator"
+}
+func (s Separator) Collapser() bool {
+	return true
 }
 //--------------------------------------------------------------------------------------------
 //      Container
