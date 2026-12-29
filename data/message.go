@@ -45,7 +45,7 @@ type Message struct {
 	Interaction_metadata   *MessageInteractionMetadata `json:"interaction_metadata,omitempty"`
 	Interaction            *MessageInteraction         `json:"interaction,omitempty"`
 	Thread                 *Channel                    `json:"thread,omitempty"`
-	Components             []any                       `json:"components,omitempty"`
+	Components             []Component				   `json:"components,omitempty"`
 	Sticker_items          []StickerItem               `json:"sticker_items,omitempty"`
 	Stickers               []Sticker                   `json:"stickers,omitempty"`
 	Position               *int                        `json:"position,omitempty"`

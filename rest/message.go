@@ -11,8 +11,12 @@ type RestChannelMessage struct {
 	Nonce   string `json:"nonce"`
 	Tts     bool   `json:"tts"`
 	Embeds  []data.Embed `json:"embeds"`
-	Allowed_mentions interface{} `json:"allowed_mentions"`
-	Components []interface{} `json:"components"`
+	Allowed_mentions data.AllowedMentions `json:"allowed_mentions"`
+	Components []data.Component `json:"components"`
+	Sticker_ids []string `json:"sticker_ids"`
+	Files []data.File `json:"files"`
+	Payload_json *string `json:"payload_json"`
+	Attachments 
 }
 
 type RestComponentMessage struct {
