@@ -16,7 +16,11 @@ type RestChannelMessage struct {
 	Sticker_ids []string `json:"sticker_ids"`
 	Files []data.File `json:"files"`
 	Payload_json *string `json:"payload_json"`
-	Attachments 
+	Attachments []data.AttachmentRequest `json:"attachments"`
+	Flags int `json:"flags"`
+	Enforce_nonce bool `json:"enforce_nonce"`
+	Poll data.Poll `json:"poll"`
+	Shared_Client_Theme data.SharedClientTheme `json:"shared_client_theme"`
 }
 
 type RestComponentMessage struct {
