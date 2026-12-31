@@ -5,6 +5,9 @@ import (
 	"github.com/Novaic-Solutions/golang_discord_module/data"
 )
 
+//----------------------------------------------------------------------------------------------
+//				Channel message
+//----------------------------------------------------------------------------------------------
 // Represents a channel message JSON that can be sent to the Discord API
 type RestChannelMessage struct {
 	Content string `json:"content"`
@@ -22,6 +25,8 @@ type RestChannelMessage struct {
 	Poll data.Poll `json:"poll"`
 	Shared_Client_Theme data.SharedClientTheme `json:"shared_client_theme"`
 }
+
+// function for creating a new RestChannelMessage object
 
 type RestComponentMessage struct {
 	
